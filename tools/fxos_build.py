@@ -97,7 +97,10 @@ def main():
         if not number.isdigit() or not 1 <= int(number) <= 63:
             sys.exit("boards.json: board numbers are 1-63 (6 outputs in binary), not {!r}".format(number))
         if not os.path.isdir(os.path.join(args.repo, "boards", folder)):
-            sys.exit("boards.json: board {} is {!r}, but there's no boards/{}/".format(number, folder, folder))
+            # Skipped, not fatal: that board simply keeps what it has
+            print("warning: board {} is {!r} in boards.json, but there's no boards/{}/: skipped".format(
+                number, folder, folder))
+            continue
         boards.append((int(number), folder))
     folders = [f for _, f in boards]
     if len(set(folders)) != len(folders):
