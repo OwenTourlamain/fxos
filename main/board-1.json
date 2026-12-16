@@ -1,5 +1,5 @@
 {
- "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/8347f1dd882b3bf27c219a10a3028da253ca8402/",
+ "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/8c637fa6fb1d5cacd7c8b85b94703aede3201773/",
  "board": 1,
  "files": {
   "board/__init__.py": {
@@ -58,8 +58,8 @@
    "src": "fxos/config.py"
   },
   "fxos/defaults.py": {
-   "sha256": "655a7e2af68a34a16456e226111412615f76d3b741c61a6c06058bf73f3d28f0",
-   "size": 2937,
+   "sha256": "310bf4d531b2804c8738f646963d99fdb48b6c791a303a97e4de1516c3af34ea",
+   "size": 3129,
    "src": "fxos/defaults.py"
   },
   "fxos/effects.py": {
@@ -68,8 +68,8 @@
    "src": "fxos/effects.py"
   },
   "fxos/ha.py": {
-   "sha256": "3f11f99dddba9fbc25b632011caaa9d54a1fd14afd12e672c9763609268e4844",
-   "size": 10549,
+   "sha256": "4d97df23071ea818f019a7cec9765c447d3b8915190443047c3111eb7839c27d",
+   "size": 11072,
    "src": "fxos/ha.py"
   },
   "fxos/health.py": {
@@ -78,8 +78,8 @@
    "src": "fxos/health.py"
   },
   "fxos/intents.py": {
-   "sha256": "6780dd043732aa0388b92dbe3a05897438397eedc6c88b2b06af7449223209a7",
-   "size": 4869,
+   "sha256": "a55cf18fc868e622b71783f32e119d26aa5bd7a6cefdc2a1d417eaa605753edf",
+   "size": 5699,
    "src": "fxos/intents.py"
   },
   "fxos/loop.py": {
@@ -143,13 +143,13 @@
    "src": "fxos/sound.py"
   },
   "fxos/stage.py": {
-   "sha256": "1e2ed7232dc63a4bec867a7ab43d44ac4d73cc078875e0c4e88ae62d333fe423",
-   "size": 7867,
+   "sha256": "d8b31b888a8cd5ebf790ad052867a2341f156886d6370fb0b4f519ed482c5bd0",
+   "size": 8561,
    "src": "fxos/stage.py"
   }
  },
  "format": 1,
  "name": "sanctum",
- "source": "main@8347f1d",
- "version": "43f48c9a24a1"
+ "source": "main@8c637fa",
+ "version": "c2cb9f972573"
 }
