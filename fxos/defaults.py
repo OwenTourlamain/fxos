@@ -1,0 +1,70 @@
+# Every setting fxos knows about, with its default.
+# Don't edit per board: override in config/secrets.py (house-wide, local) or board/config.py (this diorama, OTA'd).
+
+# ---- Network (usually config/secrets.py) ----------------------------------
+WIFI_SSID = ""
+WIFI_PASSWORD = ""
+
+# MQTT broker Home Assistant uses (the Mosquitto add-on). Use an IP: .local names don't resolve.
+# Leave MQTT_HOST empty to run without HA.
+MQTT_HOST = ""
+MQTT_USER = ""
+MQTT_PASSWORD = ""
+
+# Where OTA updates come from (read by the boot loader, fxboot)
+OTA_URL = ""
+
+# Time zone, for anything that shows or schedules by time, such as "uk"
+TIME_ZONE = "uk"
+
+# ---- This diorama (usually board/config.py) ---------------------------------
+# Which board this is (set in config/device.py, which never changes with updates)
+BOARD = ""
+
+# How this board appears in Home Assistant
+DEVICE_NAME = "tinyfx"
+
+# Names for the outputs, as scenes use them: {"name": output number 1-6}, or
+# {"name": {"out": 1-6, "light": kind, ...}} to say what the light is, for colour commands:
+# kind is "warm", "cool", "white", "fixed" (with "hue": 0-360) or "effect" (scenes only)
+CHANNELS = {"out1": 1, "out2": 2, "out3": 3, "out4": 4, "out5": 5, "out6": 6}
+
+# Does the RGB output take part in colour commands from HA?
+RGB_LIGHT = True
+
+# Boost channels whose parts look dimmer than the rest: {"name": gain}. A scene's level for
+# that channel is multiplied by the gain (capped at full), so dim moments become brighter
+# while full-brightness moments are unchanged
+CHANNEL_GAIN = {}
+
+# The loop scene the diorama rests in (a scene key: a file in fxos/scenes or board/scenes, without .py)
+DEFAULT_SCENE = "static"
+
+# The resting look the standard Static / Ambient / Showcase modes use, {"name": level 0-1}.
+# A board can instead give board/scenes/_base.py a look(stage) function for a fancier one.
+REST_LOOK = {}
+
+# What tapping Boot does: "toggle" switches the display on/off,
+# or give a scene name to play it
+BOOT_BUTTON = "toggle"
+
+# Where the WAV files are, with a trailing slash ("" for the root)
+SOUND_DIR = "sounds/"
+
+# Master volume at start-up, 0.0-1.0 (HA can change it after)
+VOLUME = 1.0
+
+# Ambient and showcase modes: random gaps between events, as (min, max) minutes
+AMBIENT_MINUTES = (15, 60)      # little flickers and blinks
+SHOWCASE_MINUTES = (30, 90)     # full scenes, played silently
+
+# ---- Runtime ----------------------------------------------------------------
+# Frames a second for scene logic and sound fades (the lights themselves update at 100)
+FPS = 25
+
+# Reset the board if the main loop ever stalls for 8 s. Turn off while developing in
+# Thonny: once on, stopping the program resets the board a few seconds later
+WATCHDOG = True
+
+# Seconds the runtime must run cleanly before a fresh update is kept (see fxboot)
+HEALTHY_AFTER = 60
