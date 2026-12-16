@@ -99,11 +99,9 @@ seconds later.
 
 ## HA entities
 
-Unchanged IDs/topics from the prototype (Display, Mode, scene buttons, Volume, Scene,
-Colour override), plus diagnostics: Firmware (version from fxboot), Last error (with the
-runtime state as attributes) and Restart (restarting also checks for updates).
-Colour override now goes through the intent layer, and with `fxos/intents.py` installed it
-lights matching mono channels too (blue -> blue noodle + RGB blue).
+One colour light per diorama, plus Mode, scene buttons, Volume, Scene and diagnostics:
+Firmware (version from fxboot), Last error (with the runtime state as attributes) and
+Restart (restarting also checks for updates). See `docs/lights.md` for the light.
 Note: Mode options are now sorted by name; the Sanctum's "Static" mode key changed from
 `resting` to `static` (keys aren't visible in HA for loop scenes, so no entity changes).
 
@@ -111,7 +109,7 @@ Note: Mode options are now sorted by name; the Sanctum's "Static" mode key chang
 
 ```
 python3 sim/simulate.py --board sanctum --until 40 --every 2 --at "4 mode Battle" --at "10 play convergence" \
-    --at '25 override {"state":"ON","color":{"h":240,"s":100},"brightness":200}' --at "32 power OFF"
+    --at '25 light {"state":"ON","color":{"h":240,"s":100},"brightness":200}' --at '32 light {"state":"OFF"}'
 python3 -m pytest tests/
 ```
 
@@ -123,8 +121,6 @@ doesn't mangle them and picofx relies on that). Every board file also compiles w
 ## Not done / open
 
 - Not yet run on a real board.
-- HA light fold (Colour override merged into Display, effect list = modes) is proposed by
-  the light intents work; it's a change to `fxos/ha.py` only, waiting on Owen's OK.
 - Sanctum channel kinds confirmed by Owen: house warm, street cool, Wanda's hands light for red.
 - `set_scenes()` exists for hot-reloading scenes without a reboot, but nothing calls it yet
   (fxboot updates by rebooting).

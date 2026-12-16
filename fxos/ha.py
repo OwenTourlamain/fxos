@@ -5,13 +5,22 @@ commands into runtime requests. The runtime knows nothing about MQTT.
 One device, base topic fxos/<machine uid> (unchanged from the prototype, so the
 Sanctum's entity IDs stay the same):
 
-  light   Display          power + brightness                     -> runtime.power / set_brightness
+  light   (the diorama)    JSON schema: on/off, brightness, hs, colour temperature, effect
+                           colour or temperature -> request("intent", "colour", plan(...))
+                           effect = a loop scene NAME -> drop the colour, request("mode", key)
+                           plain on -> drop the colour, resume the mode
   select  Mode             loop scene NAMEs                       -> request("mode", key)
   button  <once scene>     one per once scene                     -> request("once", key)
-  light   Colour override  hs + brightness (JSON schema)          -> request("intent", "colour", ...)
   number  Volume           0-100
   sensor  Scene            NAME of what's playing, or "Off"
   diagnostics: sensor Firmware, sensor Last error, button Restart (restarting also checks for updates)
+
+The light is a normal colour light, so HA can target it by area or label like any other
+("turn the bedroom lights blue"). The board decides what a colour means for its outputs
+(fxos.intents) and advertises what it has on <base>/capabilities, which HA shows as the
+light's attributes. One brightness covers both scenes and colours.
+The light keeps the prototype's "display" unique_id, so its entity ID doesn't change; the
+old Colour override light is removed from HA.
 """
 
 import json
@@ -20,15 +29,10 @@ import machine
 
 from fxos.health import status
 
-try:
-    from fxos.intents import plan          # from the light intents work, when it's installed
-except ImportError:
-    plan = None
+from fxos.intents import capabilities, plan
 
-try:
-    from picofx import rgb_from_hsv
-except ImportError:
-    rgb_from_hsv = None
+COLOUR_EFFECT = "Solid colour"           # the light's effect while a colour is showing
+MIN_KELVIN, MAX_KELVIN = 2000, 6500
 
 
 def board_uid():
@@ -44,25 +48,64 @@ class HomeAssistant:
         self.sound = sound
         self.uid = board_uid()
         self.base = "fxos/" + self.uid[5:]
-        # The override light's own state, so HA's colour picker shows what it last set
-        self.hue, self.sat, self.level = 280.0, 90.0, 128
+        # The last colour HA set, so its picker shows it and "Solid colour" can bring it back
+        self.colour_mode = "hs"
+        self.hue, self.sat, self.kelvin = 280.0, 90.0, 2700
 
         mqtt.will = (self.base + "/status", "offline")
         mqtt.on_connect = self.announce
-        for topic, handler in (("power/set", self.on_power), ("brightness/set", self.on_brightness),
+        for topic, handler in (("light/set", self.on_light),
                                ("mode/set", self.on_mode), ("play", self.on_play),
-                               ("volume/set", self.on_volume), ("override/set", self.on_override),
+                               ("volume/set", self.on_volume),
                                ("restart", self.on_restart)):
             mqtt.subscribe(self.base + "/" + topic, handler)
         mqtt.subscribe("homeassistant/status", self.on_ha_status)
         runtime.listeners.append(lambda rt: self.publish_state())
 
     # ---- commands --------------------------------------------------------
-    def on_power(self, payload):
-        self.runtime.power(payload == "ON")
+    def on_light(self, payload):
+        """HA's JSON light schema: {"state", "brightness", "color": {"h", "s"}, "color_temp", "effect"}"""
+        data = json.loads(payload)
+        rt = self.runtime
+        if data.get("state") == "OFF":
+            rt.power(False)
+            return
+        was_on = rt.on
+        rt.power(True)
+        if "brightness" in data:
+            rt.set_brightness(int(data["brightness"]))
+        colour = data.get("color") or {}
+        if "h" in colour:
+            self.colour_mode, self.hue, self.sat = "hs", float(colour["h"]), float(colour["s"])
+            self.show_colour()
+        elif "color_temp" in data:
+            self.colour_mode, self.kelvin = "color_temp", int(data["color_temp"])
+            self.show_colour()
+        elif "effect" in data:
+            if data["effect"] == COLOUR_EFFECT:
+                self.show_colour()
+            else:
+                key = self.__key_for_name(data["effect"], "loop")
+                if key is not None:
+                    rt.request("mode", key)         # mode first, so dropping the colour starts it once
+                    rt.clear("intent")
+        elif "brightness" not in data or not was_on:
+            rt.clear("intent")                  # plain "on": back to the scene
+        self.publish_state()
 
-    def on_brightness(self, payload):
-        self.runtime.set_brightness(int(payload))
+    def show_colour(self):
+        """Play the last colour HA set, mapped onto this board's lights."""
+        if self.colour_mode == "hs":
+            params = plan(self.settings["CHANNELS"], hs=(self.hue, self.sat),
+                          rgb_light=self.settings["RGB_LIGHT"])
+        else:
+            params = plan(self.settings["CHANNELS"], kelvin=self.kelvin,
+                          rgb_light=self.settings["RGB_LIGHT"])
+        self.runtime.request("intent", "colour", params)
+
+    def showing_colour(self):
+        intent = self.runtime.layers["intent"]
+        return bool(intent) and intent[0] == "colour"
 
     def on_mode(self, payload):
         key = self.__key_for_name(payload, "loop")
@@ -75,28 +118,6 @@ class HomeAssistant:
     def on_volume(self, payload):
         self.sound.volume = max(0, min(100, float(payload))) / 100
         self.publish_state()
-
-    def on_override(self, payload):
-        """HA's JSON light schema: {"state": "ON", "color": {"h": .., "s": ..}, "brightness": ..}"""
-        data = json.loads(payload)
-        colour = data.get("color") or {}
-        if "h" in colour:
-            self.hue = float(colour["h"])
-            self.sat = float(colour["s"])
-        if "brightness" in data:
-            self.level = max(1, min(255, int(data["brightness"])))
-        if data.get("state") != "ON":
-            self.runtime.clear("intent")
-            self.publish_state()
-            return
-        level = self.level / 255
-        if plan is not None:
-            params = plan(self.settings["CHANNELS"], hs=(self.hue, self.sat), level=level,
-                          rgb_light=self.settings["RGB_LIGHT"])
-        else:                                   # RGB only, as the prototype did
-            r, g, b = rgb_from_hsv(self.hue / 360, self.sat / 100, 1.0)
-            params = {"rgb": (int(r * 255), int(g * 255), int(b * 255)), "level": level, "channels": {}}
-        self.runtime.request("intent", "colour", params)
 
     def on_restart(self, payload):
         print("ha: restart requested")
@@ -129,14 +150,17 @@ class HomeAssistant:
             self.mqtt.publish("homeassistant/{}/{}/{}/config".format(component, self.uid, object_id),
                               json.dumps(body), retain=True)
 
-        config("light", "display", {
-            "name": "Display", "icon": "mdi:home-lightbulb",
-            "command_topic": b + "/power/set", "state_topic": b + "/power",
-            "brightness_command_topic": b + "/brightness/set", "brightness_state_topic": b + "/brightness",
-            "brightness_scale": 255, "on_command_type": "brightness"})
-
         scenes = self.runtime.scenes.values()
         loops = sorted(s.name for s in scenes if s.mode == "loop")
+
+        config("light", "display", {
+            "name": None, "icon": "mdi:home-lightbulb", "schema": "json",   # named after the device
+            "command_topic": b + "/light/set", "state_topic": b + "/light",
+            "json_attributes_topic": b + "/capabilities",
+            "brightness": True, "brightness_scale": 255,
+            "supported_color_modes": ["hs", "color_temp"], "color_temp_kelvin": True,
+            "min_kelvin": MIN_KELVIN, "max_kelvin": MAX_KELVIN,
+            "effect": True, "effect_list": loops + [COLOUR_EFFECT]})
         if loops:
             config("select", "mode", {
                 "name": "Mode", "icon": "mdi:theater",
@@ -155,11 +179,8 @@ class HomeAssistant:
 
         config("sensor", "scene", {"name": "Scene", "icon": "mdi:movie-open", "state_topic": b + "/scene"})
 
-        if "colour" in self.runtime.scenes:
-            config("light", "override", {
-                "name": "Colour override", "icon": "mdi:palette", "schema": "json",
-                "command_topic": b + "/override/set", "state_topic": b + "/override",
-                "supported_color_modes": ["hs"], "brightness": True, "brightness_scale": 255})
+        # The prototype's separate Colour override light is now part of the light above
+        self.mqtt.publish("homeassistant/light/{}/override/config".format(self.uid), "", retain=True)
 
         config("sensor", "firmware", {
             "name": "Firmware", "icon": "mdi:chip", "entity_category": "diagnostic",
@@ -171,6 +192,8 @@ class HomeAssistant:
             "name": "Restart", "icon": "mdi:restart", "entity_category": "diagnostic",
             "command_topic": b + "/restart", "payload_press": "restart"})
 
+        self.mqtt.publish(b + "/capabilities", json.dumps(
+            capabilities(self.settings["CHANNELS"], self.settings["RGB_LIGHT"])), retain=True)
         self.mqtt.publish(b + "/status", "online", retain=True)
         self.mqtt.publish(b + "/firmware", str(st.get("version", "?"))[:12], retain=True)
         self.mqtt.publish(b + "/firmware_attrs", json.dumps(st), retain=True)
@@ -183,16 +206,15 @@ class HomeAssistant:
         rt = self.runtime
         playing = rt.playing()
         mode = rt.mode_scene()
-        for topic, value in (("power", "ON" if rt.on else "OFF"),
-                             ("brightness", str(rt.brightness)),
-                             ("mode", mode.name if mode else ""),
+        light = {"state": "ON" if rt.on else "OFF", "brightness": rt.brightness,
+                 "color_mode": self.colour_mode, "color": {"h": self.hue, "s": self.sat},
+                 "color_temp": self.kelvin,
+                 "effect": COLOUR_EFFECT if self.showing_colour() else (mode.name if mode else None)}
+        self.mqtt.publish(b + "/light", json.dumps(light), retain=True)
+        for topic, value in (("mode", mode.name if mode else ""),
                              ("volume", str(int(self.sound.volume * 100 + 0.5))),
                              ("scene", playing.name if playing else "Off")):
             self.mqtt.publish(b + "/" + topic, value, retain=True)
-        intent = rt.layers["intent"]
-        self.mqtt.publish(b + "/override", json.dumps({
-            "state": "ON" if intent and intent[0] == "colour" else "OFF", "color_mode": "hs",
-            "brightness": self.level, "color": {"h": self.hue, "s": self.sat}}), retain=True)
         err = rt.last_error
         self.mqtt.publish(b + "/last_error", "{}: {}".format(*err)[:250] if err else "none", retain=True)
         self.mqtt.publish(b + "/runtime", json.dumps(rt.state()), retain=True)
