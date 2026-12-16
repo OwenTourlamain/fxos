@@ -30,7 +30,9 @@ DEVICE_NAME = "tinyfx"
 
 # Names for the outputs, as scenes use them: {"name": output number 1-6}, or
 # {"name": {"out": 1-6, "light": kind, ...}} to say what the light is, for colour commands:
-# kind is "warm", "cool", "white", "fixed" (with "hue": 0-360) or "effect" (scenes only)
+# kind is "warm", "cool", "white", "fixed" (with "hue": 0-360) or "effect" (scenes only).
+# Add "dimmable": False for a light that's only ever fully on or off (its output snaps to on at
+# half level and up). If no light can dim and RGB_LIGHT is False, HA gets a plain on/off light
 CHANNELS = {"out1": 1, "out2": 2, "out3": 3, "out4": 4, "out5": 5, "out6": 6}
 
 # Does the RGB output take part in colour commands from HA?

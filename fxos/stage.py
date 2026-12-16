@@ -68,6 +68,16 @@ def normalise_channels(channels):
     return numbers, info
 
 
+class Switched:
+    """An output for a light that's only on or off: any level from half up is full on."""
+
+    def __init__(self, led):
+        self.led = led
+
+    def brightness(self, b):
+        self.led.brightness(1.0 if b >= 0.5 else 0.0)
+
+
 class Stage:
     def __init__(self, tiny, channels, sound_dir="", volume=1.0, gains=None):
         self.tiny = tiny                     # a tiny_fx.TinyFX (or the simulator's stand-in)
@@ -77,7 +87,13 @@ class Stage:
         self.__gains = [1.0] * 6
         for name, gain in (gains or {}).items():
             self.__gains[self.__index(name)] = gain
-        self.player = MonoPlayer(self.tiny.outputs)
+        # Lights marked "dimmable": False snap to on/off, and ignore the overall brightness
+        self.__switched = [False] * 6
+        for name, entry in self.channel_info.items():
+            if entry.get("dimmable", True) is False:
+                self.__switched[self.channels[name] - 1] = True
+        outputs = [Switched(led) if sw else led for led, sw in zip(self.tiny.outputs, self.__switched)]
+        self.player = MonoPlayer(outputs)
         self.rgb = ColourPlayer(self.tiny.rgb)
         self.player.pair(self.rgb)
         self.sound = Soundtrack(self.tiny.wav, sound_dir, volume)
@@ -177,7 +193,8 @@ class Stage:
         self.tiny.shutdown()
 
     def __effective_levels(self):
-        return [min(1.0, v * g) * self.__brightness for v, g in zip(self.__levels, self.__gains)]
+        return [min(1.0, v * g) * (1.0 if sw else self.__brightness)
+                for v, g, sw in zip(self.__levels, self.__gains, self.__switched)]
 
     def __index(self, name):
         try:

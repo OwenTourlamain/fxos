@@ -58,3 +58,13 @@ def test_capabilities():
     caps = capabilities(SANCTUM)
     assert caps["warm"] == ["house"] and caps["cool"] == ["street"] and caps["rgb"] == ["rgb"]
     assert {"name": "blue", "hue": 225} in caps["fixed"]
+
+
+def test_on_off_only():
+    from fxos.intents import on_off_only
+    led = {"led": {"out": 1, "light": "cool", "dimmable": False}}
+    assert on_off_only(led, rgb_light=False)
+    assert not on_off_only(led, rgb_light=True)                       # the RGB can dim
+    assert not on_off_only(dict(led, lamp={"out": 2, "light": "warm"}), rgb_light=False)
+    assert on_off_only(dict(led, fx=3), rgb_light=False)               # effect channels don't count
+    assert capabilities(led, rgb_light=False) == {"cool": ["led"], "on_off": ["led"]}
