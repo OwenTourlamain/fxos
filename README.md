@@ -11,7 +11,7 @@ A shared platform for Pimoroni Tiny FX W diorama boards (MicroPython), controlle
 | `tests/` | `python3 -m pytest tests/` | - |
 | `docs/` | design notes ([runtime](docs/runtime.md)) | - |
 
-Local, never in this repo: `/config/secrets.py` (Wi-Fi, MQTT, OTA_URL) and `/config/device.py` (`BOARD = "sanctum"`).
+Local, never in this repo: `/config/secrets.py` (Wi-Fi, MQTT, OTA_URL) and `/config/device.py` (`BOARD_ID = 1`).
 
 Try it without a board:
 

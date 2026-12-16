@@ -3,7 +3,7 @@ Settings for this board, in layers (later wins; a layer only needs what it chang
 
     fxos/defaults.py      every setting, with its default   (platform, OTA'd)
     config/secrets.py     Wi-Fi, MQTT, OTA_URL               (local, never OTA'd)
-    config/device.py      BOARD = "sanctum"                  (local, never OTA'd)
+    config/device.py      BOARD_ID = 1                       (local, never OTA'd)
     board/config.py       this diorama: name, channels...    (OTA'd per board)
 
     from fxos.config import settings
