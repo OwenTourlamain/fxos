@@ -5,11 +5,13 @@ with stand-ins for the hardware and MQTT, and prints what each output shows.
     python3 sim/simulate.py                                   # 30 s of the default mode
     python3 sim/simulate.py --until 40 --every 1 \
         --at "2 mode Battle" --at "8 play convergence" \
-        --at "25 override {\"state\":\"ON\",\"color\":{\"h\":240,\"s\":100},\"brightness\":200}" \
-        --at "32 power OFF"
+        --at "25 light {\"state\":\"ON\",\"color\":{\"h\":240,\"s\":100},\"brightness\":200}" \
+        --at "32 light {\"state\":\"OFF\"}"
 
 Commands (sent as HA would, through fxos.ha):
-    power ON|OFF   brightness N   mode <NAME>   play <key>   volume N   override <json>   tap (Boot button)
+    light <json>   mode <NAME>   play <key>   volume N   tap (Boot button)
+    light takes HA's JSON light schema: {"state":"ON","color":{"h":240,"s":100}}, {"state":"ON","color_temp":2200},
+    {"state":"ON","effect":"Battle"}, {"state":"ON","brightness":128}, {"state":"OFF"}
 Times are seconds of virtual time; a minute of simulation takes about a second.
 """
 
@@ -89,8 +91,7 @@ def main(argv=None):
     ha = HomeAssistant(rt, mqtt, settings, stage.sound)
     ha.announce()
     base = ha.base + "/"
-    topics = {"power": "power/set", "brightness": "brightness/set", "mode": "mode/set", "play": "play",
-              "volume": "volume/set", "override": "override/set"}
+    topics = {"light": "light/set", "mode": "mode/set", "play": "play", "volume": "volume/set"}
 
     script = []
     for item in args.at:
@@ -131,7 +132,7 @@ def main(argv=None):
         simclock.advance(frame)
 
     print("--- HA sees:")
-    for k in ("power", "mode", "scene", "override", "last_error"):
+    for k in ("light", "mode", "scene", "capabilities", "last_error"):
         print("  {:10} {}".format(k, mqtt.retained.get(base + k)))
     return rt, mqtt, tiny, stage
 
