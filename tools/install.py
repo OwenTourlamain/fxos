@@ -6,14 +6,19 @@ the board downloads the rest of its files from GitHub.
 
     py install.py                       Windows (python3 on Mac/Linux)
     py install.py fxos-base.zip         use this zip instead of the latest release
-    py install.py --secrets my.py       reuse a secrets.py from your PC instead of typing it in
+    py install.py --secrets my.py       take the Wi-Fi/MQTT defaults from this file
     py install.py --port COM5           if more than one board is plugged in
+
+Wi-Fi/MQTT defaults: put a secrets file next to this script, named fxos-secrets.py (or
+secrets.py), with the same lines as config/secrets.py (WIFI_SSID = "...", and so on). Its
+values are offered as the defaults, so Enter accepts each one. --secrets picks another file.
 
 Needs Python 3 and mpremote (`py -m pip install mpremote`). Close Thonny first: only one
 program can use the board's USB port at a time. The board needs MicroPython already on it.
 """
 
 import argparse
+import ast
 import importlib.util
 import io
 import json
@@ -29,7 +34,7 @@ REPO = "OwenTourlamain/fxos"          # filled in by tools/fxos_base.py when a r
 LATEST = "https://github.com/{}/releases/latest/download/fxos-base.zip"
 BOARDS = "https://raw.githubusercontent.com/{}/main/boards.json"
 HERE = os.path.dirname(os.path.abspath(__file__))
-SAVED_SECRETS = os.path.join(HERE, "fxos-secrets.py")
+DEFAULT_SECRETS = ("fxos-secrets.py", "secrets.py")      # looked for next to this script
 CONFIG = ("config/device.py", "config/secrets.py")
 MARK = "@@fxos@@"
 
@@ -39,9 +44,9 @@ def die(msg):
     sys.exit(1)
 
 
-def ask(prompt, default=None, check=None):
+def ask(prompt, default=None, check=None, hide=False):
     while True:
-        shown = " [{}]".format(default) if default not in (None, "") else ""
+        shown = " [{}]".format("saved" if hide else default) if default not in (None, "") else ""
         value = input("{}{}: ".format(prompt, shown)).strip()
         if not value and default is not None:
             value = default
@@ -144,22 +149,61 @@ def device_py(template, number, channel):
     return set_line(text, "OTA_CHANNEL", channel)
 
 
-def secrets_py(template):
-    print("\nWi-Fi and MQTT (the same for every board in the house):")
+SECRETS = (   # name, prompt, required, hide the saved value
+    ("WIFI_SSID", "Wi-Fi name", True, False),
+    ("WIFI_PASSWORD", "Wi-Fi password", True, True),
+    ("MQTT_HOST", "MQTT broker (Home Assistant's IP)", True, False),
+    ("MQTT_USER", "MQTT user", False, False),
+    ("MQTT_PASSWORD", "MQTT password", False, True),
+    ("OTA_URL", "Update URL", True, False),
+    ("OTA_KEY", "OTA signing key (FXOS_OTA_KEY; blank if you don't use one)", False, True),
+)
+
+
+def read_secrets(path):
+    """NAME = value lines from a secrets file on this PC, read without running it."""
+    with open(path) as f:
+        tree = ast.parse(f.read(), path)
+    values = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            try:
+                values[node.targets[0].id] = ast.literal_eval(node.value)
+            except ValueError:
+                pass
+    return values
+
+
+def find_secrets(path):
+    """The defaults file: --secrets, else fxos-secrets.py or secrets.py next to this script."""
+    if path:
+        if not os.path.exists(path):
+            die("No such file: " + path)
+        return path
+    for name in DEFAULT_SECRETS:
+        if os.path.exists(os.path.join(HERE, name)):
+            return os.path.join(HERE, name)
+    return None
+
+
+def secrets_py(template, defaults):
+    """Ask for each secret, offering the defaults file's value (else the template's)."""
+    print("\nWi-Fi and MQTT (the same for every board in the house; Enter keeps [the default]):")
     text = template
     url = re.search(r'^OTA_URL = "(.*)"$', template, re.M)
-    for name, prompt, default in (
-            ("WIFI_SSID", "Wi-Fi name", None),
-            ("WIFI_PASSWORD", "Wi-Fi password", None),
-            ("MQTT_HOST", "MQTT broker (Home Assistant's IP)", None),
-            ("MQTT_USER", "MQTT user", ""),
-            ("MQTT_PASSWORD", "MQTT password", ""),
-            ("OTA_URL", "Update URL", url.group(1) if url else None)):
-        text = set_line(text, name, ask(prompt, default, check=bool if default is None else None))
-    key = ask("OTA signing key (FXOS_OTA_KEY; blank if you don't use one)", "")
-    if key:
-        text = set_line(text, "OTA_KEY", key, optional=True)
-    return text
+    base = {"OTA_URL": url.group(1) if url else None}
+    answers = {}
+    for name, prompt, required, hide in SECRETS:
+        default = defaults.get(name, base.get(name, None if required else ""))
+        value = ask(prompt, default, check=bool if required else None, hide=hide)
+        answers[name] = value
+        if value or name != "OTA_KEY":
+            text = set_line(text, name, value, optional=True)
+    for name, value in defaults.items():          # anything else in it, e.g. OTA_TOKEN
+        if name not in answers and name.isupper():
+            text = set_line(text, name, value, optional=True)
+            answers[name] = value
+    return text, answers
 
 
 def known_boards():
@@ -175,7 +219,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("zip", nargs="?", help="base image zip (default: fxos-base.zip here, else the latest release)")
     ap.add_argument("--port", help="the board's serial port, e.g. COM5 (default: the first one found)")
-    ap.add_argument("--secrets", help="a secrets.py on this PC to copy on, instead of asking")
+    ap.add_argument("--secrets", help="secrets file whose values are the defaults "
+                                      "(default: fxos-secrets.py or secrets.py next to this script)")
     args = ap.parse_args()
 
     if importlib.util.find_spec("mpremote") is None:
@@ -211,21 +256,21 @@ its number shows on the outputs, hold Boot until the number stays lit.""")
         write["config/device.py"] = device_py(files["config/device.py"].decode(), number, channel)
 
     # config/secrets.py
-    if args.secrets:
-        with open(args.secrets) as f:
-            write["config/secrets.py"] = f.read()
-    elif has_secrets and yes("It already has config/secrets.py. Keep it?"):
+    source = find_secrets(args.secrets)
+    if has_secrets and not args.secrets and yes("It already has config/secrets.py. Keep it?"):
         pass
-    elif os.path.exists(SAVED_SECRETS) and yes("Use the Wi-Fi/MQTT settings saved in {}?".format(
-            os.path.basename(SAVED_SECRETS))):
-        with open(SAVED_SECRETS) as f:
-            write["config/secrets.py"] = f.read()
     else:
-        write["config/secrets.py"] = secrets_py(files["config/secrets.py"].decode())
-        if yes("Save these on this PC for the next board? (as {}, includes passwords)".format(
-                os.path.basename(SAVED_SECRETS)), default=False):
-            with open(SAVED_SECRETS, "w") as f:
-                f.write(write["config/secrets.py"])
+        defaults = read_secrets(source) if source else {}
+        if source:
+            print("Defaults from", source)
+        text, answers = secrets_py(files["config/secrets.py"].decode(), defaults)
+        write["config/secrets.py"] = text
+        save = source or os.path.join(HERE, DEFAULT_SECRETS[0])
+        if any(answers.get(k) != v for k, v in defaults.items()) or not source:
+            if yes("Save these as the defaults for the next board? ({}, includes passwords)".format(
+                    save), default=False):
+                with open(save, "w") as f:
+                    f.write(text)
 
     # Everything but the config templates, then the config we just wrote
     with tempfile.TemporaryDirectory() as tmp:
