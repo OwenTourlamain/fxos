@@ -13,6 +13,9 @@ MQTT_PASSWORD = ""
 
 # Where OTA updates come from (read by the boot loader, fxboot)
 OTA_URL = ""
+OTA_KEY = ""
+OTA_TOKEN = ""
+OTA_CHANNEL = ""
 
 # Time zone, for anything that shows or schedules by time, such as "uk"
 TIME_ZONE = "uk"
