@@ -21,8 +21,9 @@ OTA_CHANNEL = ""
 TIME_ZONE = "uk"
 
 # ---- This diorama (usually board/config.py) ---------------------------------
-# Which board this is (set in config/device.py, which never changes with updates)
-BOARD = ""
+# Which board this is, 1-63 (set in config/device.py, which never changes with updates;
+# boards.json in the repo maps it to a boards/<name> folder)
+BOARD_ID = 0
 
 # How this board appears in Home Assistant
 DEVICE_NAME = "tinyfx"

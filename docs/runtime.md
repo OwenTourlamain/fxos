@@ -34,7 +34,7 @@ plays, plays it, and presents the board to Home Assistant. Boot, OTA and rollbac
     scenes/              board scenes; same key as a standard scene replaces it
     sounds/              WAVs
 /config/secrets.py       Wi-Fi, MQTT, OTA_URL                     (local, never OTA'd)
-/config/device.py        BOARD = "sanctum"                        (local, never OTA'd)
+/config/device.py        BOARD_ID = 1                        (local, never OTA'd)
 /lib/                    picofx, tiny_fx, timing, umqtt.simple
 ```
 
