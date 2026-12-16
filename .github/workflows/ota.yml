@@ -1,0 +1,51 @@
+# Builds the OTA manifests on every push and publishes them to the `ota` branch:
+#   ota:<branch>/<board>.json   (and .sig when the FXOS_OTA_KEY secret is set)
+# Each manifest points its files at this exact commit, so a board never mixes two pushes.
+# Boards follow  OTA_URL = "https://raw.githubusercontent.com/<owner>/<repo>/ota"  plus their
+# OTA_CHANNEL (default "main"): push to a branch, set one board's OTA_CHANNEL to it to try it.
+name: OTA manifests
+
+on:
+  push:
+    branches-ignore: [ota]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ota-publish
+  cancel-in-progress: false
+
+jobs:
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build manifests
+        env:
+          FXOS_OTA_KEY: ${{ secrets.FXOS_OTA_KEY }}
+        run: |
+          python3 tools/fxos_build.py \
+            --base "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/" \
+            --source "${GITHUB_REF_NAME}@${GITHUB_SHA::7}" \
+            --out "$RUNNER_TEMP/dist"
+
+      - name: Publish to the ota branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth 1 origin ota; then
+            git worktree add "$RUNNER_TEMP/ota" FETCH_HEAD
+            git -C "$RUNNER_TEMP/ota" checkout -B ota
+          else
+            git worktree add --orphan -b ota "$RUNNER_TEMP/ota"
+          fi
+          dest="$RUNNER_TEMP/ota/${GITHUB_REF_NAME}"
+          rm -rf "$dest" && mkdir -p "$dest"
+          cp "$RUNNER_TEMP"/dist/* "$dest/"
+          cd "$RUNNER_TEMP/ota"
+          git add -A
+          git diff --cached --quiet && { echo "No manifest changes"; exit 0; }
+          git commit -m "OTA manifests for ${GITHUB_REF_NAME}@${GITHUB_SHA::7}"
+          git push origin ota
