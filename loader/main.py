@@ -1,0 +1,2 @@
+import fxboot
+fxboot.main()
