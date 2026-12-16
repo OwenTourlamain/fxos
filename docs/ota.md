@@ -103,11 +103,15 @@ Close Thonny, plug the board in, and run:
 
 It downloads the latest base image (or uses `fxos-base.zip` if it's next to it), asks for the
 board number, update channel, Wi-Fi and MQTT, writes `config/device.py` and
-`config/secrets.py`, copies everything on and restarts the board. It can save the Wi-Fi/MQTT
-answers as `fxos-secrets.py` next to it (it has passwords in it) so the next board only asks
-for its number. Options: `--port COM5` if several boards are plugged in, `--secrets file.py`
-to copy a ready-made secrets file. On a board that already has FXOS, put it in safe mode
-first (hold Boot while its number shows); it offers to keep the board's number and secrets.
+`config/secrets.py`, copies everything on and restarts the board.
+
+To skip retyping Wi-Fi and MQTT, put a secrets file next to `install.py`, named
+`fxos-secrets.py` (or `secrets.py`), with the same lines as `config/secrets.py`
+(`WIFI_SSID = "..."` and so on). Its values become the defaults, so Enter accepts each one.
+`--secrets file.py` picks a different file. If you type something new, it offers to save it
+back as the new defaults. That file has passwords in it: it's in `.gitignore`, so keep it out
+of the repo. Use `--port COM5` if several boards are plugged in. On a board that already has
+FXOS, put it in safe mode first (hold Boot while its number shows); it offers to keep the board's number and secrets.
 
 **By hand, with Thonny.** Unzip `fxos-base.zip`, edit `config/device.py` (`BOARD_ID`) and
 `config/secrets.py` (Wi-Fi, MQTT) on your PC, then upload the whole folder's contents to `/`

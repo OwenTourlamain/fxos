@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 dist/
 fxos-secrets.py
+/secrets.py
+/tools/secrets.py
