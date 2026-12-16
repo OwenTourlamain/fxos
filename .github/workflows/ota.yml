@@ -33,6 +33,7 @@ jobs:
 
       - name: Publish to the ota branch
         run: |
+          if [ -z "$(ls -A "$RUNNER_TEMP/dist" 2>/dev/null)" ]; then echo "No manifests to publish"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git fetch --depth 1 origin ota; then

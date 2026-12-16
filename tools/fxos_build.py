@@ -84,8 +84,12 @@ def main():
     ap.add_argument("boards", nargs="*", help="boards to build (default: every folder in boards/)")
     args = ap.parse_args()
 
-    boards = args.boards or sorted(d for d in os.listdir(os.path.join(args.repo, "boards"))
-                                   if os.path.isdir(os.path.join(args.repo, "boards", d)))
+    boards_dir = os.path.join(args.repo, "boards")
+    boards = args.boards or sorted(d for d in (os.listdir(boards_dir) if os.path.isdir(boards_dir) else [])
+                                   if os.path.isdir(os.path.join(boards_dir, d)))
+    if not boards:
+        print("No boards in boards/: nothing to build")
+        return
     key = os.environ.get("FXOS_OTA_KEY", "")
     os.makedirs(args.out, exist_ok=True)
     for board in boards:
