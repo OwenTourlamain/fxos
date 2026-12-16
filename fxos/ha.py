@@ -18,7 +18,8 @@ Sanctum's entity IDs stay the same):
 The light is a normal colour light, so HA can target it by area or label like any other
 ("turn the bedroom lights blue"). The board decides what a colour means for its outputs
 (fxos.intents) and advertises what it has on <base>/capabilities, which HA shows as the
-light's attributes. One brightness covers both scenes and colours.
+light's attributes. One brightness covers both scenes and colours. A board whose lights are
+all on/off only (fxos.intents.on_off_only) gets a plain on/off light: no brightness or colour.
 The light keeps the prototype's "display" unique_id, so its entity ID doesn't change; the
 old Colour override light is removed from HA.
 """
@@ -29,7 +30,7 @@ import machine
 
 from fxos.health import status
 
-from fxos.intents import capabilities, plan
+from fxos.intents import capabilities, on_off_only, plan
 
 COLOUR_EFFECT = "Solid colour"           # the light's effect while a colour is showing
 MIN_KELVIN, MAX_KELVIN = 2000, 6500
@@ -51,6 +52,7 @@ class HomeAssistant:
         # The last colour HA set, so its picker shows it and "Solid colour" can bring it back
         self.colour_mode = "hs"
         self.hue, self.sat, self.kelvin = 280.0, 90.0, 2700
+        self.on_off = on_off_only(settings["CHANNELS"], settings["RGB_LIGHT"])
 
         mqtt.will = (self.base + "/status", "offline")
         mqtt.on_connect = self.announce
@@ -153,14 +155,19 @@ class HomeAssistant:
         scenes = self.runtime.scenes.values()
         loops = sorted(s.name for s in scenes if s.mode == "loop")
 
-        config("light", "display", {
+        light = {
             "name": None, "icon": "mdi:home-lightbulb", "schema": "json",   # named after the device
             "command_topic": b + "/light/set", "state_topic": b + "/light",
-            "json_attributes_topic": b + "/capabilities",
-            "brightness": True, "brightness_scale": 255,
-            "supported_color_modes": ["hs", "color_temp"], "color_temp_kelvin": True,
-            "min_kelvin": MIN_KELVIN, "max_kelvin": MAX_KELVIN,
-            "effect": True, "effect_list": loops + [COLOUR_EFFECT]})
+            "json_attributes_topic": b + "/capabilities"}
+        if self.on_off:
+            light.update({"supported_color_modes": ["onoff"], "effect": bool(loops), "effect_list": loops})
+        else:
+            light.update({
+                "brightness": True, "brightness_scale": 255,
+                "supported_color_modes": ["hs", "color_temp"], "color_temp_kelvin": True,
+                "min_kelvin": MIN_KELVIN, "max_kelvin": MAX_KELVIN,
+                "effect": True, "effect_list": loops + [COLOUR_EFFECT]})
+        config("light", "display", light)
         if loops:
             config("select", "mode", {
                 "name": "Mode", "icon": "mdi:theater",
@@ -206,10 +213,13 @@ class HomeAssistant:
         rt = self.runtime
         playing = rt.playing()
         mode = rt.mode_scene()
-        light = {"state": "ON" if rt.on else "OFF", "brightness": rt.brightness,
-                 "color_mode": self.colour_mode, "color": {"h": self.hue, "s": self.sat},
-                 "color_temp": self.kelvin,
+        light = {"state": "ON" if rt.on else "OFF",
                  "effect": COLOUR_EFFECT if self.showing_colour() else (mode.name if mode else None)}
+        if self.on_off:
+            light["color_mode"] = "onoff"
+        else:
+            light.update({"brightness": rt.brightness, "color_mode": self.colour_mode,
+                          "color": {"h": self.hue, "s": self.sat}, "color_temp": self.kelvin})
         self.mqtt.publish(b + "/light", json.dumps(light), retain=True)
         for topic, value in (("mode", mode.name if mode else ""),
                              ("volume", str(int(self.sound.volume * 100 + 0.5))),

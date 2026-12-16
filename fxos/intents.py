@@ -12,6 +12,7 @@ and each board maps that onto whatever lights it advertises in CHANNELS:
         "hex_l":  {"out": 4, "light": "fixed", "hue": 0, "min_sat": 50},   # deep red only, not pale pink
         "fx":     {"out": 7, "light": "effect"},               # only scenes use it; intents leave it dark
         "hex_r":  5,                                           # old form: same as "effect"
+        "led":    {"out": 1, "light": "cool", "dimmable": False},   # only ever fully on or off
     }
     RGB_LIGHT = True                                           # the RGB output takes part in intents
 
@@ -49,7 +50,24 @@ def capabilities(channels, rgb_light=True):
         caps.setdefault(kind, []).append(entry)
     if rgb_light:
         caps["rgb"] = ["rgb"]
+    on_off = [name for name, spec in channels.items() if not dimmable(spec)]
+    if on_off:
+        caps["on_off"] = on_off
     return caps
+
+
+def dimmable(spec):
+    """False for a channel marked "dimmable": False: its output is only ever fully on or off."""
+    return info(spec).get("dimmable", True) is not False
+
+
+def on_off_only(channels, rgb_light=True):
+    """True when nothing the HA light controls can dim or change colour: then HA gets a plain
+    on/off light (no brightness, no colour). Effect-only channels don't count: HA can't light them."""
+    if rgb_light:
+        return False
+    lights = [spec for spec in channels.values() if info(spec).get("light", "effect") != "effect"]
+    return not any(dimmable(spec) for spec in lights)
 
 
 def hue_distance(a, b):

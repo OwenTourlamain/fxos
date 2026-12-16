@@ -41,6 +41,18 @@ Kinds: `warm`, `cool`, `white` (neutral), `fixed` (one colour: `hue` 0-360, opti
 `tolerance` in degrees, default 25, and `min_sat` in %), `effect` (colour requests leave it
 dark). The old `{"name": 3}` form means `effect`.
 
+Add `"dimmable": False` to a light that's only ever fully on or off. Its output snaps to on
+at half level and up, and ignores the light's brightness. When none of a board's lights can
+dim and `RGB_LIGHT = False`, HA gets a plain on/off light (colour mode `onoff`: no brightness,
+no colour, effects are still the loop scenes). The test board (63, `boards/test/`) is one:
+
+```python
+DEVICE_NAME = "test board"
+CHANNELS = {"led": {"out": 1, "light": "cool", "dimmable": False}}
+RGB_LIGHT = False
+REST_LOOK = {"led": 1.0}     # Static, the default mode: LED on
+```
+
 The board publishes a summary on `fxos/<uid>/capabilities`, shown as the light's attributes.
 
 ## The mapping (`fxos/intents.py`)

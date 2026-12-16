@@ -8,15 +8,18 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def simulate(*at):
+def simulate(*at, board="sanctum"):
     """Run the simulator in its own process (it sets up a fake board filesystem) and return HA's view."""
-    code = ("import json, sys; args = json.loads(sys.argv[1]); sys.argv = ['simulate']; "
+    code = ("import json, sys; args = json.loads(sys.argv[1]); sys.argv = ['simulate'] + args; "
             "sys.path.insert(0, 'sim'); import simulate; "
             "rt, mqtt, tiny, stage = simulate.main(['--quiet', '--until', '6'] + args); "
-            "b = 'fxos/' + __import__('fxos.ha', fromlist=['x']).board_uid()[5:] + '/'; "
+            "uid = __import__('fxos.ha', fromlist=['x']).board_uid(); b = 'fxos/' + uid[5:] + '/'; "
             "print('RESULT ' + json.dumps({'light': json.loads(mqtt.retained[b + 'light']), "
-            "'caps': json.loads(mqtt.retained[b + 'capabilities']), 'state': rt.state()}))")
-    out = subprocess.run([sys.executable, "-c", code, json.dumps([x for a in at for x in ("--at", a)])],
+            "'caps': json.loads(mqtt.retained[b + 'capabilities']), 'state': rt.state(), "
+            "'discovery': json.loads(mqtt.retained['homeassistant/light/' + uid + '/display/config']), "
+            "'outputs': [o.level for o in tiny.outputs]}))")
+    args = ["--board", board] + [x for a in at for x in ("--at", a)]
+    out = subprocess.run([sys.executable, "-c", code, json.dumps(args)],
                          cwd=ROOT, capture_output=True, text=True, check=True).stdout
     return json.loads(out.split("RESULT ", 1)[1])
 
@@ -48,3 +51,20 @@ def test_off_clears_colour():
 
 def test_capabilities_advertised():
     assert simulate()["caps"]["warm"] == ["house"]
+
+
+def test_on_off_board_is_a_plain_light():
+    """The test board (63): one cool white LED that's only on or off."""
+    r = simulate(board="test")
+    d = r["discovery"]
+    assert d["supported_color_modes"] == ["onoff"] and "brightness" not in d
+    assert r["light"]["color_mode"] == "onoff" and "brightness" not in r["light"]
+    assert r["caps"] == {"cool": ["led"], "on_off": ["led"]}
+    assert r["outputs"][0] == 1.0                      # resting look: the LED on
+
+
+def test_on_off_board_switches():
+    r = simulate('1 light {"state":"OFF"}', board="test")
+    assert r["light"]["state"] == "OFF" and r["outputs"][0] == 0.0
+    r = simulate('1 light {"state":"OFF"}', '2 light {"state":"ON"}', board="test")
+    assert r["light"]["state"] == "ON" and r["outputs"][0] == 1.0
