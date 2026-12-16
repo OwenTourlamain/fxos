@@ -1,2 +1,5 @@
 __pycache__/
+*.pyc
+*.mpy
+.pytest_cache/
 dist/
