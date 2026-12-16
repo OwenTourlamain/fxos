@@ -278,7 +278,7 @@ def recover():
 
 
 # ---- boot --------------------------------------------------------------------
-OUT_PINS = (3, 2, 4, 5, 6, 7)       # Tiny FX outputs 1-6 (as Pimoroni's tiny_fx.py has them)
+OUT_PINS = (3, 2, 4, 5, 8, 9)       # Tiny FX outputs 1-6 (TinyFX.OUT_PINS in Pimoroni's tiny_fx.py)
 
 
 def _outputs():
