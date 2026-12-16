@@ -7,8 +7,8 @@ CHANNELS = {
     "street": {"out": 1, "light": "cool"},                # street lamp, back right
     "pink": {"out": 2, "light": "fixed", "hue": 330},     # pink noodle, Zombie -> Dark Strange
     "blue": {"out": 3, "light": "fixed", "hue": 225},     # blue noodle spiral + dish strip, Dark -> Zombie
-    "hex_l": {"out": 4, "light": "fixed", "hue": 0},       # Wanda's left hand -> Mordo
-    "hex_r": {"out": 5, "light": "fixed", "hue": 0},       # Wanda's right hand -> Wong
+    "hex_l": {"out": 4, "light": "fixed", "hue": 0, "min_sat": 50},     # Wanda's left hand -> Mordo
+    "hex_r": {"out": 5, "light": "fixed", "hue": 0, "min_sat": 50},     # Wanda's right hand -> Wong
     "house": {"out": 6, "light": "warm"},                 # house interior
 }
 # The RGB output (wall lamps + Strange's spell) is always "rgb"
