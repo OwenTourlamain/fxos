@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """
-Build the OTA manifests: one <board>.json (and .sig) per board in boards/.
+Build the OTA manifests: one board-<number>.json (and .sig) per board in boards.json.
+
+boards.json maps each board's number (BOARD_ID in the board's config/device.py) to its folder
+in boards/, e.g. {"1": "sanctum", "2": "bugle"}. Renaming a folder only means editing this file.
 
     python tools/fxos_build.py --base https://raw.githubusercontent.com/<you>/fxos/<commit>/ --out dist
 
@@ -64,14 +67,14 @@ def board_files(root, board):
     return out
 
 
-def manifest(root, board, base, source):
+def manifest(root, board_id, board, base, source):
     files = {}
     for dest, src in sorted(board_files(root, board).items()):
         path = os.path.join(root, src)
         files[dest] = {"sha256": sha256(path), "size": os.path.getsize(path), "src": src}
     listing = "".join("{} {}\n".format(p, f["sha256"]) for p, f in sorted(files.items()))
     version = hashlib.sha256(listing.encode()).hexdigest()[:12]
-    return {"format": 1, "board": board, "version": version, "source": source,
+    return {"format": 1, "board": board_id, "name": board, "version": version, "source": source,
             "base": base if base.endswith("/") else base + "/", "files": files}
 
 
@@ -81,29 +84,42 @@ def main():
     ap.add_argument("--out", default="dist", help="where to write <board>.json (default: dist)")
     ap.add_argument("--base", required=True, help="URL the files are fetched from, ending at the repo root")
     ap.add_argument("--source", default="", help="label shown on the board, e.g. the commit")
-    ap.add_argument("boards", nargs="*", help="boards to build (default: every folder in boards/)")
     args = ap.parse_args()
 
-    boards_dir = os.path.join(args.repo, "boards")
-    boards = args.boards or sorted(d for d in (os.listdir(boards_dir) if os.path.isdir(boards_dir) else [])
-                                   if os.path.isdir(os.path.join(boards_dir, d)))
-    if not boards:
-        print("No boards in boards/: nothing to build")
+    registry = os.path.join(args.repo, "boards.json")
+    if not os.path.exists(registry):
+        print("No boards.json: nothing to build")
         return
+    with open(registry) as f:
+        ids = json.load(f)
+    boards = []
+    for number, folder in sorted(ids.items(), key=lambda kv: int(kv[0])):
+        if not number.isdigit() or not 1 <= int(number) <= 63:
+            sys.exit("boards.json: board numbers are 1-63 (6 outputs in binary), not {!r}".format(number))
+        if not os.path.isdir(os.path.join(args.repo, "boards", folder)):
+            sys.exit("boards.json: board {} is {!r}, but there's no boards/{}/".format(number, folder, folder))
+        boards.append((int(number), folder))
+    folders = [f for _, f in boards]
+    if len(set(folders)) != len(folders):
+        sys.exit("boards.json: a folder is listed under two numbers")
+    if os.path.isdir(os.path.join(args.repo, "boards")):
+        for d in sorted(os.listdir(os.path.join(args.repo, "boards"))):
+            if os.path.isdir(os.path.join(args.repo, "boards", d)) and d not in folders:
+                print("warning: boards/{}/ has no number in boards.json, so no board gets it".format(d))
     key = os.environ.get("FXOS_OTA_KEY", "")
     os.makedirs(args.out, exist_ok=True)
-    for board in boards:
-        m = manifest(args.repo, board, args.base, args.source)
+    for number, board in boards:
+        m = manifest(args.repo, number, board, args.base, args.source)
         raw = json.dumps(m, indent=1, sort_keys=True).encode()
-        path = os.path.join(args.out, board + ".json")
+        path = os.path.join(args.out, "board-{}.json".format(number))
         with open(path, "wb") as f:
             f.write(raw)
         if key:
             with open(path + ".sig", "w") as f:
                 f.write(hmac.new(key.encode(), raw, hashlib.sha256).hexdigest() + "\n")
         total = sum(f["size"] for f in m["files"].values())
-        print("{}: version {}, {} files, {:.1f} KB{}".format(
-            board, m["version"], len(m["files"]), total / 1024, ", signed" if key else ""))
+        print("board {} ({}): version {}, {} files, {:.1f} KB{}".format(
+            number, board, m["version"], len(m["files"]), total / 1024, ", signed" if key else ""))
 
 
 if __name__ == "__main__":

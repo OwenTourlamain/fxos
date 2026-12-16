@@ -4,7 +4,9 @@ fxboot - stage-0 loader. The one file OTA never touches.
     /main.py:   import fxboot; fxboot.main()
 
 Every boot:
-  1. Hold the Boot button during the first 1.5 s for safe mode: nothing runs, REPL only.
+  1. The six outputs show this board's number (BOARD_ID in config/device.py) in binary for
+     1.5 s: output 1 is the highest bit, output 6 the lowest (board 10 = 001010).
+     Hold the Boot button during that time for safe mode: nothing runs, REPL only.
   2. Finish an update that a power cut interrupted (the journal), or roll back an update
      that hasn't proved itself after MAX_TRIAL_BOOTS boots.
   3. Run stage-1 (fxos/ota.py, updated over the air like any platform file). It checks the
@@ -127,14 +129,17 @@ def state():
 def status():
     """For HA diagnostics: what's installed and how the last check went."""
     s = state()
-    board = None
+    return {"version": s["version"], "board": board_id(), "trial": s["trial"] is not None,
+            "last_check": _last_check}
+
+
+def board_id():
+    """This board's number from config/device.py, or None."""
     try:
         from config import device
-        board = getattr(device, "BOARD", None)
+        return getattr(device, "BOARD_ID", None)
     except ImportError:
-        pass
-    return {"version": s["version"], "board": board, "trial": s["trial"] is not None,
-            "last_check": _last_check}
+        return None
 
 
 def report(result):
@@ -273,19 +278,50 @@ def recover():
 
 
 # ---- boot --------------------------------------------------------------------
-def _safe_mode():
-    """Hold Boot during the first 1.5 s to stop here (for Thonny)."""
+OUT_PINS = (3, 2, 4, 5, 6, 7)       # Tiny FX outputs 1-6 (as Pimoroni's tiny_fx.py has them)
+
+
+def _outputs():
+    try:
+        from tiny_fx import TinyFX
+        pins = TinyFX.OUT_PINS
+    except Exception:
+        pins = OUT_PINS
+    return [machine.Pin(p, machine.Pin.OUT) for p in pins]
+
+
+def show_number(n, outputs=None):
+    """Light the six outputs as n in binary, output 1 the highest bit. None or 0 turns them off."""
+    outputs = outputs or _outputs()
+    n = n if isinstance(n, int) else 0
+    for i, pin in enumerate(outputs):
+        pin.value((n >> (len(outputs) - 1 - i)) & 1)
+
+
+def _identify_and_safe_mode():
+    """Show the board number for 1.5 s; holding Boot meanwhile means safe mode (for Thonny)."""
+    try:
+        outputs = _outputs()
+        show_number(board_id(), outputs)
+    except Exception as e:          # no Tiny FX here (tests) or a bad BOARD_ID: carry on
+        print("fxboot: can't show the board number -", e)
+        outputs = None
     try:
         import rp2
+        button = rp2.bootsel_button
     except ImportError:
-        return False
-    end = time.ticks_add(time.ticks_ms(), 1500)
+        button = None
+    safe = False
+    end = time.ticks_add(time.ticks_ms(), 1500 if button else 0)    # no button: not a Pico
     while time.ticks_diff(end, time.ticks_ms()) > 0:
-        if rp2.bootsel_button():
+        if button and button():
             print("fxboot: safe mode - nothing started")
-            return True
+            safe = True
+            break
         time.sleep_ms(20)
-    return False
+    if outputs and not safe:
+        show_number(0, outputs)     # safe mode leaves the number showing, so you know it worked
+    return safe
 
 
 def _on_trial():
@@ -293,7 +329,8 @@ def _on_trial():
 
 
 def main():
-    if _safe_mode():
+    print("fxboot: board", board_id())
+    if _identify_and_safe_mode():
         return
     try:
         recover()

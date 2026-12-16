@@ -9,7 +9,7 @@ and keeps the previous files until the update has proved itself.
 /main.py              import fxboot; fxboot.main()          } the loader: put on once by USB,
 /fxboot.py            stage-0: install, rollback, start     } never changed over the air
 /config/secrets.py    Wi-Fi, MQTT, OTA_URL (+ OTA_KEY, OTA_TOKEN)   } local, never changed
-/config/device.py     BOARD = "sanctum", OTA_CHANNEL = "main"       } over the air
+/config/device.py     BOARD_ID = 1, OTA_CHANNEL = "main"            } over the air
 /fxos/                platform code, incl. fxos/ota.py (stage-1)    } updated over the air
 /lib/                 third-party libraries                         }
 /board/               this diorama: config.py, scenes/, sounds/     }
@@ -18,12 +18,14 @@ and keeps the previous files until the update has proved itself.
 
 ## A boot
 
-1. **Safe mode:** hold Boot in the first 1.5 s after power-up (not *while* plugging in: that's
-   the UF2 bootloader). Nothing starts and Thonny gets the REPL. Ctrl+C in Thonny works too.
+1. **Board number:** the six outputs show `BOARD_ID` in binary for 1.5 s. Output 1 is the
+   highest bit, so board 1 lights `000001` and board 10 lights `001010` (outputs 1 to 6).
+   **Safe mode:** hold Boot during that time (not *while* plugging in: that's the UF2
+   bootloader). Nothing starts, the number stays lit, and Thonny gets the REPL.
 2. **Recover:** finish an install a power cut interrupted, or finish an interrupted rollback.
    An update on trial that has booted 3 times without the runtime reporting good is rolled back.
 3. **Stage-1** (`fxos/ota.py`) joins Wi-Fi (15 s at most), fetches
-   `<OTA_URL>/<OTA_CHANNEL>/<BOARD>.json`, checks it, downloads changed files into
+   `<OTA_URL>/<OTA_CHANNEL>/board-<BOARD_ID>.json`, checks it, downloads changed files into
    `.ota/stage/` (each one checked against its SHA-256), then asks fxboot to install them.
    fxboot moves the old files to `.ota/backup/`, the new ones into place, and reboots.
 4. **Runtime:** `from fxos import runtime; runtime.run()`.
@@ -48,7 +50,11 @@ While on trial, no newer update is installed.
 
 ## Publishing
 
-`tools/fxos_build.py` writes one manifest per folder in `boards/`:
+Each board is known by its number. `boards.json` in the repo maps numbers to diorama folders,
+e.g. `{"1": "sanctum", "2": "bugle"}`, so a folder can be renamed, or a board swapped into
+another diorama, by editing that file and nothing on the board. Numbers run from 1 to 63.
+
+`tools/fxos_build.py` writes one manifest per number, `board-<n>.json`:
 
 | Repo | Board |
 |---|---|
@@ -60,7 +66,7 @@ Not shipped: `loader/`, `*.md`, `__pycache__`, dotfiles. The manifest's version 
 the board's file list, so pushing a change to one diorama's scenes only updates that diorama.
 
 The GitHub Action (`.github/workflows/ota.yml`) runs it on every push and commits the
-manifests to the `ota` branch as `<branch>/<board>.json`, each pointing at the exact commit's
+manifests to the `ota` branch as `<branch>/board-<n>.json`, each pointing at the exact commit's
 files. So:
 
 - **Roll out:** push to `main`. Every board on channel `main` updates at its next boot.
@@ -78,15 +84,18 @@ are only as trustworthy as the manifest. Set a shared key to close that gap: the
 the same `OTA_KEY` in `config/secrets.py` refuse anything unsigned or wrongly signed.
 A private repo also needs `OTA_TOKEN` (a fine-grained, read-only token) on each board.
 
-## First install (once per board, by USB with Thonny)
+## Setting up a new board
 
-1. Copy `loader/main.py`, `loader/fxboot.py` to `/`.
-2. Make `/config/device.py` (from `loader/config/device.py`) and `/config/secrets.py`
-   (from `loader/config/secrets.example.py`).
-3. Either copy `fxos/`, `lib/` and `boards/<board>/` (as `/board/`) too, or leave them off:
-   with only the loader there, the first boot has no stage-1, so copy at least `fxos/ota.py`
-   and `fxos/__init__.py` and the board downloads the rest itself.
-   Files already on the board that match the manifest are kept, not downloaded again.
+1. Flash MicroPython and copy the **base image** on with Thonny: `loader/main.py` and
+   `loader/fxboot.py` to `/`, plus `fxos/__init__.py` and `fxos/ota.py` to `/fxos/`.
+2. Write `/config/device.py` with the board's number (`BOARD_ID = 2`), from
+   `loader/config/device.py`.
+3. Write `/config/secrets.py` (Wi-Fi, MQTT, `OTA_URL`), from `loader/config/secrets.example.py`.
+4. Add the number to `boards.json` in the repo and push.
+5. Power it on. It shows its number, downloads the rest from GitHub, reboots and starts.
+
+Files already on a board that match the manifest are kept, not downloaded again, so the
+Sanctum's current hand-copied files are adopted rather than re-fetched.
 
 ## Tests
 

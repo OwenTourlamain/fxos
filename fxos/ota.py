@@ -6,7 +6,7 @@ fxboot (stage-0) calls run(boot) once per boot, before the runtime starts. It re
   "ok"                 already up to date
   "proven"             (on trial) this stage-1 fetched and checked the manifest, so it can
                        still update; nothing is installed while on trial
-  "off"                OTA_URL or BOARD isn't set
+  "off"                OTA_URL or BOARD_ID isn't set
   "no-network: ..."    no Wi-Fi or the server didn't answer; nothing changed
   "error: <what>"      bad manifest or download; nothing changed
 On trial, a bad manifest or any bug raises instead, and fxboot rolls the update back.
@@ -15,11 +15,12 @@ Settings (local to the board, never sent by OTA):
   config/secrets.py  OTA_URL = "https://raw.githubusercontent.com/<you>/fxos/ota"
                      OTA_KEY = "..."      optional: manifests must carry a matching HMAC
                      OTA_TOKEN = "..."    optional: GitHub token, for a private repo
-  config/device.py   BOARD = "sanctum"
+  config/device.py   BOARD_ID = 1         this board's number; boards.json in the repo maps
+                                          it to a diorama folder (boards/<name>/)
                      OTA_CHANNEL = "main" optional: which branch's build to follow
 
-The manifest is <OTA_URL>/<OTA_CHANNEL>/<BOARD>.json, written by tools/fxos_build.py:
-  {"format": 1, "board": "sanctum", "version": "...", "source": "...",
+The manifest is <OTA_URL>/<OTA_CHANNEL>/board-<BOARD_ID>.json, written by tools/fxos_build.py:
+  {"format": 1, "board": 1, "name": "sanctum", "version": "...", "source": "...",
    "base": "https://raw.githubusercontent.com/<you>/fxos/<commit>/",
    "files": {"fxos/stage.py": {"sha256": "...", "size": 1234, "src": "fxos/stage.py"}, ...}}
 """
@@ -52,7 +53,7 @@ def _settings():
         except ImportError:
             continue
         for key in ("WIFI_SSID", "WIFI_PASSWORD", "OTA_URL", "OTA_KEY", "OTA_TOKEN",
-                    "BOARD", "OTA_CHANNEL"):
+                    "BOARD_ID", "OTA_CHANNEL"):
             if hasattr(module, key):
                 out[key] = getattr(module, key)
     return out
@@ -274,8 +275,8 @@ def _on_board():
 
 # ---- the check -----------------------------------------------------------------
 def manifest_url(cfg):
-    return "{}/{}/{}.json".format(cfg["OTA_URL"].rstrip("/"), cfg.get("OTA_CHANNEL") or "main",
-                                  cfg["BOARD"])
+    return "{}/{}/board-{}.json".format(cfg["OTA_URL"].rstrip("/"), cfg.get("OTA_CHANNEL") or "main",
+                                        cfg["BOARD_ID"])
 
 
 def load_manifest(raw, board):
@@ -286,7 +287,7 @@ def load_manifest(raw, board):
     if not isinstance(m, dict) or m.get("format") != FORMAT:
         raise OtaError("manifest format isn't {}".format(FORMAT))
     if m.get("board") != board:
-        raise OtaError("manifest is for board {}".format(m.get("board")))
+        raise OtaError("manifest is for board {}, this is board {}".format(m.get("board"), board))
     if not isinstance(m.get("version"), str) or not isinstance(m.get("files"), dict) \
             or not isinstance(m.get("base"), str):
         raise OtaError("manifest is missing version, base or files")
@@ -307,7 +308,7 @@ def check(boot, cfg):
         sig = _fetch_bytes(url + ".sig", 256, cfg).decode().strip()
         if sig != hmac_sha256(cfg["OTA_KEY"], raw):
             raise OtaError("manifest signature doesn't match OTA_KEY")
-    m = load_manifest(raw, cfg["BOARD"])
+    m = load_manifest(raw, cfg["BOARD_ID"])
     del raw
     for path in m["files"]:
         if not boot.safe_path(path):
@@ -357,7 +358,7 @@ def check(boot, cfg):
 def run(boot):
     cfg = _settings()
     trial = boot.state()["trial"] is not None
-    if not cfg.get("OTA_URL") or not cfg.get("BOARD"):
+    if not cfg.get("OTA_URL") or not cfg.get("BOARD_ID"):
         return "proven" if trial else "off"
     if not _wifi(cfg.get("WIFI_SSID"), cfg.get("WIFI_PASSWORD")):
         return "no-network: no Wi-Fi"

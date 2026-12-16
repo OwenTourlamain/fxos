@@ -67,6 +67,7 @@ def publish(runtime="good", scenes=None, ota_src=None, key=None):
     for name, text in (scenes or {"resting": "A"}).items():
         write(os.path.join(REPO, "boards", "sanctum", "scenes", name + ".py"), text + "\n")
     write(os.path.join(REPO, "lib", "big.bin"), "x" * 5000)
+    write(os.path.join(REPO, "boards.json"), '{"1": "sanctum"}')
     env = dict(os.environ)
     env.pop("FXOS_OTA_KEY", None)
     if key:
@@ -75,7 +76,7 @@ def publish(runtime="good", scenes=None, ota_src=None, key=None):
                           "--out", os.path.join(WEB, "ota", "main"),
                           "--base", "http://127.0.0.1:{}/repo/".format(PORT), "--source", "test"],
                          env=env, capture_output=True, text=True, check=True)
-    return json.load(open(os.path.join(WEB, "ota", "main", "sanctum.json")))["version"]
+    return json.load(open(os.path.join(WEB, "ota", "main", "board-1.json")))["version"]
 
 
 def new_board(url=None, key=None):
@@ -87,13 +88,13 @@ def new_board(url=None, key=None):
     if key:
         secrets += 'OTA_KEY = "{}"\n'.format(key)
     write(os.path.join(BOARD, "config", "secrets.py"), secrets)
-    write(os.path.join(BOARD, "config", "device.py"), 'BOARD = "sanctum"\n')
+    write(os.path.join(BOARD, "config", "device.py"), 'BOARD_ID = 1\n')
     write(os.path.join(BOARD, "config", "__init__.py"), "")
 
 
 def hand_install():
     """What Owen does once over USB: copy the repo's files on, as the manifest maps them."""
-    m = json.load(open(os.path.join(WEB, "ota", "main", "sanctum.json")))
+    m = json.load(open(os.path.join(WEB, "ota", "main", "board-1.json")))
     for dest, info in m["files"].items():
         os.makedirs(os.path.dirname(os.path.join(BOARD, dest)), exist_ok=True)
         shutil.copy(os.path.join(REPO, info["src"]), os.path.join(BOARD, dest))
@@ -266,7 +267,7 @@ def t_bad_downloads(v):
     check(code == 0 and ("hash mismatch" in log or "bigger than" in log) and state()["version"] == v and not board_has(".ota/stage"),
           "hash mismatch: nothing installed, stage cleaned", log)
 
-    m_path = os.path.join(WEB, "ota", "main", "sanctum.json")
+    m_path = os.path.join(WEB, "ota", "main", "board-1.json")
     publish(scenes={"resting": "L"})
     m = json.load(open(m_path))
     m["files"]["config/secrets.py"] = m["files"]["board/config.py"]
@@ -285,6 +286,43 @@ def t_bad_downloads(v):
     check(code == RESET, "right OTA_KEY: installed", log)
     code, log = boot()
     check(code == 0 and state()["trial"] is None, "signed update kept", log)
+
+
+def t_fresh_board_provisions_itself():
+    print("a board with only the base image downloads everything else at first boot")
+    v = publish(scenes={"resting": "P", "battle": "Q"})
+    new_board()
+    os.makedirs(os.path.join(BOARD, "fxos"))
+    for name in ("__init__.py", "ota.py"):
+        shutil.copy(os.path.join(REPO, "fxos", name), os.path.join(BOARD, "fxos"))
+    code, log = boot()
+    check(code == RESET and "update check - updated" in log and "fetching fxos/ota.py" not in log,
+          "first boot: fetches the rest, keeps its own ota.py", log)
+    check(board_read("board/scenes/battle.py") == "Q\n" and board_has("fxos/runtime.py"), "everything in place")
+    code, log = boot()
+    check(code == 0 and state()["trial"] is None and state()["version"] == v, "second boot: runs and keeps it", log)
+
+
+def t_unknown_board_number():
+    print("a board number that isn't in boards.json changes nothing and says so")
+    publish()
+    new_board()
+    hand_install()
+    boot()
+    v = state()["version"]
+    write(os.path.join(BOARD, "config", "device.py"), 'BOARD_ID = 7\n')
+    code, log = boot()
+    check(code == 0 and "HTTP 404" in log and "board-7.json" in log and state()["version"] == v, "404 reported, runs as before", log)
+
+
+def t_board_number_display():
+    print("the board number shows on the six outputs in binary, output 1 = highest bit")
+    code = ("import sys\nsys.path[:0] = [{!r}]\nimport machine, fxboot\n"
+            "for n in (1, 10, 63, 0):\n    fxboot.show_number(n)\n"
+            "    print(''.join(str(machine.Pin.levels[p]) for p in fxboot.OUT_PINS))\n").format(SHIMS)
+    out = subprocess.run(["micropython", "-c", code], cwd=os.path.join(ROOT, "loader"),
+                         capture_output=True, text=True).stdout.split()
+    check(out == ["000001", "001010", "111111", "000000"], "1, 10, 63, 0 -> {}".format(out))
 
 
 def t_untouched_files():
@@ -307,5 +345,8 @@ if __name__ == "__main__":
     v = t_no_network_on_trial()
     t_bad_downloads(v)
     t_untouched_files()
+    t_fresh_board_provisions_itself()
+    t_unknown_board_number()
+    t_board_number_display()
     print("\n{} failed".format(len(FAILS)) if FAILS else "\nall passed")
     sys.exit(1 if FAILS else 0)
