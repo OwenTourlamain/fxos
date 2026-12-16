@@ -1,0 +1,49 @@
+# Builds the base image for every published GitHub release and attaches it:
+#   fxos-base.zip   the files a new board needs, laid out like the board (main.py, fxboot.py,
+#                   fxos/__init__.py, fxos/ota.py, config/ templates with OTA_URL filled in)
+#   install.py      one-command installer: py install.py  (copies the zip on with mpremote,
+#                   asks for the board number and Wi-Fi/MQTT, writes config/)
+# The latest is always at  https://github.com/<owner>/<repo>/releases/latest/download/fxos-base.zip
+# Run it by hand (Actions > Base image > Run workflow) to get the zip as a build artifact
+# without making a release.
+name: Base image
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  base-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        env:
+          VERSION: ${{ github.event.release.tag_name || format('{0}@{1}', github.ref_name, github.sha) }}
+        run: |
+          python3 tools/fxos_base.py \
+            --repo-name "${GITHUB_REPOSITORY}" \
+            --version "$VERSION" \
+            --out "$RUNNER_TEMP/base"
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$TAG" \
+            "$RUNNER_TEMP/base/fxos-base.zip" "$RUNNER_TEMP/base/install.py" \
+            --repo "${GITHUB_REPOSITORY}" --clobber
+
+      - name: Keep as a build artifact
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fxos-base
+          path: ${{ runner.temp }}/base/

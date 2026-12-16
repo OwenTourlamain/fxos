@@ -86,13 +86,42 @@ A private repo also needs `OTA_TOKEN` (a fine-grained, read-only token) on each 
 
 ## Setting up a new board
 
-1. Flash MicroPython and copy the **base image** on with Thonny: `loader/main.py` and
-   `loader/fxboot.py` to `/`, plus `fxos/__init__.py` and `fxos/ota.py` to `/fxos/`.
-2. Write `/config/device.py` with the board's number (`BOARD_ID = 2`), from
-   `loader/config/device.py`.
-3. Write `/config/secrets.py` (Wi-Fi, MQTT, `OTA_URL`), from `loader/config/secrets.example.py`.
-4. Add the number to `boards.json` in the repo and push.
-5. Power it on. It shows its number, downloads the rest from GitHub, reboots and starts.
+The **base image** is the handful of files a board needs before OTA can fetch the rest:
+`main.py`, `fxboot.py`, `fxos/__init__.py`, `fxos/ota.py` and `config/` (templates for
+`device.py` and `secrets.py`, with `OTA_URL` already pointing at this repo). Every published
+GitHub release has it attached as `fxos-base.zip`, laid out exactly like the board, plus
+`install.py`. The latest is always at
+`https://github.com/OwenTourlamain/fxos/releases/latest/download/fxos-base.zip`.
+
+First, flash MicroPython onto the board (the Pimoroni Tiny FX build), and add the board's
+number to `boards.json` in the repo and push. Then either:
+
+**One command (recommended).** Needs Python and mpremote (`py -m pip install mpremote`, once).
+Close Thonny, plug the board in, and run:
+
+    py install.py
+
+It downloads the latest base image (or uses `fxos-base.zip` if it's next to it), asks for the
+board number, update channel, Wi-Fi and MQTT, writes `config/device.py` and
+`config/secrets.py`, copies everything on and restarts the board. It can save the Wi-Fi/MQTT
+answers as `fxos-secrets.py` next to it (it has passwords in it) so the next board only asks
+for its number. Options: `--port COM5` if several boards are plugged in, `--secrets file.py`
+to copy a ready-made secrets file. On a board that already has FXOS, put it in safe mode
+first (hold Boot while its number shows); it offers to keep the board's number and secrets.
+
+**By hand, with Thonny.** Unzip `fxos-base.zip`, edit `config/device.py` (`BOARD_ID`) and
+`config/secrets.py` (Wi-Fi, MQTT) on your PC, then upload the whole folder's contents to `/`
+on the board (in Thonny's Files pane, select them all, right-click, Upload to /).
+Re-uploading the zip's `config/` over a set-up board would replace its settings, so skip that
+folder when you only want to update the loader.
+
+Power it on. It shows its number, downloads the rest from GitHub, reboots and starts.
+
+**Making a release:** on GitHub, Releases > Draft a new release, choose a new tag (e.g.
+`v1.0`), Publish. The `Base image` Action (`.github/workflows/release.yml`) builds the zip
+and attaches it within a minute or so. Only needed when `loader/` or `fxos/ota.py` changes
+much: boards update `fxos/ota.py` over the air anyway, so an older base image still works.
+To build one locally: `python tools/fxos_base.py --out dist`.
 
 Files already on a board that match the manifest are kept, not downloaded again, so the
 Sanctum's current hand-copied files are adopted rather than re-fetched.

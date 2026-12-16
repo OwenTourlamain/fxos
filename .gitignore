@@ -3,3 +3,4 @@ __pycache__/
 *.mpy
 .pytest_cache/
 dist/
+fxos-secrets.py

@@ -7,6 +7,7 @@ A shared platform for Pimoroni Tiny FX W diorama boards (MicroPython), controlle
 | `fxos/` | the platform: runtime, main loop, stage, HA adapter, standard scenes | `/fxos/` |
 | `boards/<name>/` | one diorama: `config.py`, `scenes/`, `sounds/` | `/board/` |
 | `loader/` | boot loader + OTA (`main.py`, `fxboot.py`) | `/` |
+| `tools/` | OTA manifest builder, base image builder, `install.py` (set up a new board) | - |
 | `sim/` | desktop simulator (real runtime + picofx on a virtual clock) | - |
 | `tests/` | `python3 -m pytest tests/` | - |
 | `docs/` | design notes ([runtime](docs/runtime.md)) | - |
