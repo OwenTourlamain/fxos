@@ -11,7 +11,8 @@ writes
                          config/__init__.py
                          config/device.py                 template: BOARD_ID, OTA_CHANNEL
                          config/secrets.py                template: Wi-Fi, MQTT, OTA_URL filled in
-    dist/install.py      one-command installer (mpremote): asks for the number and secrets
+    dist/install.py      the installer, the only file a user needs: flashes firmware if needed,
+                         fetches the latest zip, asks for the number and secrets (mpremote)
 
 The GitHub Action (.github/workflows/release.yml) runs this for every published release and
 attaches both files to it.

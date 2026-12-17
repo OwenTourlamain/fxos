@@ -1,45 +1,63 @@
 #!/usr/bin/env python3
 """
-Put FXOS on a Tiny FX W in one go: copies the base image over USB, asks for the board's number
-and secrets, writes config/device.py and config/secrets.py, then restarts the board. On power-on
-the board downloads the rest of its files from GitHub.
+Put FXOS on a Tiny FX W. This file is the only download: plug the board in by USB and run
 
     py install.py                       Windows (python3 on Mac/Linux)
-    py install.py fxos-base.zip         use this zip instead of the latest release
-    py install.py --secrets my.py       take the Wi-Fi/MQTT defaults from this file
-    py install.py --port COM5           if more than one board is plugged in
+
+It installs mpremote if needed, flashes Pimoroni's latest Tiny FX W firmware if the board's is
+missing or too old, downloads the latest FXOS base image, asks for the board's number and
+Wi-Fi/MQTT, writes config/device.py and config/secrets.py, copies it all on and restarts the
+board. On power-on the board downloads the rest of FXOS from GitHub. Close Thonny first: only
+one program can use the board's USB port at a time.
 
 Wi-Fi/MQTT defaults: put a secrets file next to this script, named fxos-secrets.py (or
 secrets.py), with the same lines as config/secrets.py (WIFI_SSID = "...", and so on). Its
 values are offered as the defaults, so Enter accepts each one. --secrets picks another file.
+With no such file, it offers to save what you type as fxos-secrets.py for the next board.
 
-Needs Python 3 and mpremote (`py -m pip install mpremote`). Close Thonny first: only one
-program can use the board's USB port at a time. The board needs MicroPython already on it.
+    py install.py --secrets my.py       take the Wi-Fi/MQTT defaults from this file
+    py install.py --port COM5           if more than one board is plugged in
+    py install.py --flash               flash the firmware even if the board's is new enough
+    py install.py --firmware x.uf2      flash this .uf2 instead of downloading the latest
+    py install.py fxos-base.zip         use this base image instead of the latest release
 """
 
 import argparse
 import ast
+import importlib
 import importlib.util
 import io
 import json
 import os
 import re
+import string
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 import zipfile
 
 REPO = "OwenTourlamain/fxos"          # filled in by tools/fxos_base.py when a release is built
 LATEST = "https://github.com/{}/releases/latest/download/fxos-base.zip"
 BOARDS = "https://raw.githubusercontent.com/{}/main/boards.json"
+FIRMWARE_RELEASES = "https://api.github.com/repos/pimoroni/picofx/releases/latest"
+FIRMWARE_LATEST = "https://github.com/pimoroni/picofx/releases/latest"     # redirects to .../tag/<tag>
+FIRMWARE_URL = ("https://github.com/pimoroni/picofx/releases/download/{tag}/"
+                "tiny_fx_w-v{version}-pimoroni-micropython-with-libs-and-examples.uf2")
+FIRMWARE_ASSET = re.compile(r"^tiny_fx_w-v[\d.]+-pimoroni-micropython-with-libs.*\.uf2$")
+RP2_VID = 0x2E8A                      # Raspberry Pi: every RP2040 board running MicroPython
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_SECRETS = ("fxos-secrets.py", "secrets.py")      # looked for next to this script
 CONFIG = ("config/device.py", "config/secrets.py")
 MARK = "@@fxos@@"
+PARKED = "main.py.fxos-install"       # the board's main.py while we work, so nothing starts
+
+parked_on = None                      # port whose main.py is parked, to put back if we stop
 
 
 def die(msg):
+    unpark()
     print("\n" + msg)
     sys.exit(1)
 
@@ -60,79 +78,274 @@ def yes(prompt, default=True):
     return default if not answer else answer.startswith("y")
 
 
-# ---- the base image ------------------------------------------------------------------
-def load_zip(path):
-    if path:
-        with open(path, "rb") as f:
-            data = f.read()
-    elif os.path.exists(os.path.join(HERE, "fxos-base.zip")):
-        path = os.path.join(HERE, "fxos-base.zip")
-        with open(path, "rb") as f:
-            data = f.read()
-    else:
-        path = LATEST.format(REPO)
-        print("Downloading", path)
-        with urllib.request.urlopen(path, timeout=30) as r:
-            data = r.read()
-    z = zipfile.ZipFile(io.BytesIO(data))
-    files = {n: z.read(n) for n in z.namelist() if not n.endswith("/")}
-    for need in ("main.py", "fxboot.py", "fxos/ota.py") + CONFIG:
-        if need not in files:
-            die("{} isn't an FXOS base image (no {})".format(path, need))
-    label = z.comment.decode(errors="replace") or os.path.basename(path)
-    print("Base image:", label)
-    return files
+def wait_for(test, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        found = test()
+        if found:
+            return found
+        time.sleep(0.5)
+    return None
 
 
-# ---- talking to the board ------------------------------------------------------------
-def mpremote(port, *commands, capture=False):
+def download(url, what):
+    print("Downloading", what)
+    req = urllib.request.Request(url, headers={"User-Agent": "fxos-install"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+
+# ---- mpremote ------------------------------------------------------------------------
+def ensure_mpremote():
+    if importlib.util.find_spec("mpremote"):
+        return
+    print("Installing mpremote (talks to the board over USB)...")
+    for extra in ([], ["--user"]):
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "mpremote"] + extra)
+        importlib.invalidate_caches()
+        if r.returncode == 0 and importlib.util.find_spec("mpremote"):
+            return
+    die("Couldn't install mpremote. Try:  {} -m pip install mpremote".format(
+        "py" if os.name == "nt" else "python3"))
+
+
+def mpremote(port, *commands, capture=False, check=True, timeout=None):
     """Run one mpremote session; commands are lists of words, joined with mpremote's `+`."""
-    args = [sys.executable, "-m", "mpremote", "connect", port or "auto"]
+    args = [sys.executable, "-m", "mpremote", "connect", port]
     for c in commands:
         args += ["+"] + list(c)
-    r = subprocess.run(args, capture_output=capture, text=True)
-    if r.returncode != 0:
+    try:
+        r = subprocess.run(args, capture_output=capture, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        if check:
+            die("The board stopped answering. Unplug it, plug it back in and run this again.")
+        return None
+    if r.returncode != 0 and check:
         if capture:
             print(r.stdout + r.stderr)
-        die("mpremote failed. Is the board plugged in, and Thonny closed? If FXOS was already "
-            "running on it, put it in safe mode (see the start) and try again.")
+        die("mpremote failed. Is Thonny closed? Unplug the board, plug it back in and try again.")
     return r.stdout if capture else None
 
 
-PROBE = r"""
+# ---- finding the board ---------------------------------------------------------------
+def boards_on_usb():
+    from serial.tools import list_ports
+    return sorted(p.device for p in list_ports.comports() if p.vid == RP2_VID)
+
+
+def uf2_drives(extra=None):
+    """Mounted RP2040 bootloader drives (RPI-RP2): they hold an INFO_UF2.TXT."""
+    places = [extra] if extra else []
+    if os.name == "nt":
+        places += ["{}:\\".format(d) for d in string.ascii_uppercase[2:]]
+    else:
+        user = os.environ.get("USER", "")
+        places += ["/Volumes/RPI-RP2", "/media/{}/RPI-RP2".format(user),
+                   "/run/media/{}/RPI-RP2".format(user), "/media/RPI-RP2", "/mnt/RPI-RP2"]
+    found = []
+    for place in places:
+        try:
+            with open(os.path.join(place, "INFO_UF2.TXT")) as f:
+                if "RP2" in f.read():
+                    found.append(place)
+        except OSError:
+            pass
+    return found
+
+
+def pick(ports):
+    if len(ports) == 1:
+        return ports[0]
+    print("More than one board is plugged in:", ", ".join(ports))
+    return ask("Which port", ports[0], check=lambda p: p in ports)
+
+
+def find_board(args):
+    """The board's serial port, or None if it's sitting in its bootloader (no MicroPython)."""
+    if args.port:
+        return args.port
+    if not boards_on_usb() and not uf2_drives(args.drive):
+        print("Plug the board in by USB (and close Thonny)...")
+        if not wait_for(lambda: boards_on_usb() or uf2_drives(args.drive), 120):
+            die("No board found. Try another USB cable (some only charge), then run this again.")
+        time.sleep(1)
+    ports = boards_on_usb()
+    return pick(ports) if ports else None
+
+
+def wait_for_port(args, seconds=60):
+    if args.port:
+        port = args.port if wait_for(lambda: args.port in boards_on_usb(), seconds) else None
+    else:
+        ports = wait_for(boards_on_usb, seconds)
+        port = pick(ports) if ports else None
+    if not port:
+        die("The board didn't come back on USB. Unplug it, plug it back in and run this again.")
+    time.sleep(2)                     # let MicroPython finish starting
+    return port
+
+
+PARK = """
+import os, machine
+try:
+    os.rename('main.py', '{p}')
+except OSError:
+    pass
+machine.reset()
+""".replace("{p}", PARKED)
+
+UNPARK = """
 import os
-def has(p):
+try:
+    os.stat('main.py')
+except OSError:
     try:
-        os.stat(p); return 1
+        os.rename('{p}', 'main.py')
     except OSError:
-        return 0
+        pass
+""".replace("{p}", PARKED)
+
+
+def park(port, args):
+    """Move main.py aside and restart, so nothing (FXOS, its watchdog) runs while we work."""
+    global parked_on
+    print("Stopping whatever the board is running...")
+    mpremote(port, ["exec", PARK], check=False, timeout=20)
+    parked_on = port
+    time.sleep(1)
+    return wait_for_port(args, 30)
+
+
+def unpark():
+    """If we stop part-way, put the board's own main.py back."""
+    global parked_on
+    if parked_on:
+        port, parked_on = parked_on, None
+        mpremote(port, ["exec", UNPARK], check=False, timeout=20)
+
+
+PROBE = r"""
+import os, json
+def read(p):
+    try:
+        with open(p) as f:
+            return f.read()
+    except OSError:
+        return None
 n = None
 try:
     from config import device
     n = device.BOARD_ID
 except Exception:
     pass
-print('{m}', has('main.py'), has('config/device.py'), has('config/secrets.py'), n)
+missing = []
+for name, test in (('picofx 1.2', 'from picofx import ease'),
+                   ('tiny_fx.boot_taps', 'from tiny_fx import TinyFX; TinyFX.boot_taps'),
+                   ('timing', 'import timing'), ('umqtt.simple', 'import umqtt.simple')):
+    try:
+        exec(test)
+    except Exception:
+        missing.append(name)
+print('{m}' + json.dumps({'device': read('config/device.py'), 'secrets': read('config/secrets.py'),
+      'number': n, 'missing': missing, 'firmware': os.uname().version}))
 """.replace("{m}", MARK)
 
 
 def probe(port):
-    out = mpremote(port, ["exec", PROBE], capture=True)
+    out = mpremote(port, ["exec", PROBE], capture=True, timeout=30)
     for line in out.splitlines():
         if line.startswith(MARK):
-            main, device, secrets, number = line.split()[1:5]
-            return main == "1", device == "1", secrets == "1", number
+            return json.loads(line[len(MARK):])
     die("Couldn't read the board:\n" + out)
 
 
+# ---- firmware ------------------------------------------------------------------------
+def latest_firmware():
+    try:
+        release = json.loads(download(FIRMWARE_RELEASES, "the list of Pimoroni's firmware releases"))
+    except Exception:
+        # GitHub's API limits how often one address may ask: fall back on the release page,
+        # whose address gives the tag, and Pimoroni's file naming
+        with urllib.request.urlopen(FIRMWARE_LATEST, timeout=30) as r:
+            tag = r.geturl().rstrip("/").rsplit("/", 1)[-1]
+        url = FIRMWARE_URL.format(tag=tag, version=tag.lstrip("v"))
+        return url.rsplit("/", 1)[-1], url
+    assets = [a for a in release.get("assets", []) if FIRMWARE_ASSET.match(a["name"])]
+    if not assets:
+        die("Couldn't find a Tiny FX W firmware in Pimoroni's latest release ({}). Download "
+            "tiny_fx_w-...-with-libs-and-examples.uf2 from https://github.com/pimoroni/picofx/releases "
+            "and run:  py install.py --firmware <that file>".format(release.get("tag_name")))
+    asset = min(assets, key=lambda a: len(a["name"]))         # with-libs over with-libs-and-examples
+    return asset["name"], asset["browser_download_url"]
+
+
+def flash(port, args):
+    """Put the board in its bootloader, copy the firmware on, wait for it to come back."""
+    if args.firmware:
+        name = os.path.basename(args.firmware)
+        with open(args.firmware, "rb") as f:
+            data = f.read()
+    else:
+        name, url = latest_firmware()
+        data = download(url, name)
+    if port:
+        mpremote(port, ["exec", "import machine; machine.bootloader()"], check=False, timeout=15)
+    drive = wait_for(lambda: uf2_drives(args.drive), 20)
+    if not drive:
+        print("""
+The board didn't switch to its bootloader by itself. Do it by hand:
+  unplug it, hold the Boot button, plug it back in, then let go.""")
+        drive = wait_for(lambda: uf2_drives(args.drive), 180)
+        if not drive:
+            die("No RPI-RP2 drive appeared. If it's mounted somewhere unusual, pass --drive <path>.")
+    print("Flashing {} onto {} (about a minute)...".format(name, drive[0]))
+    try:
+        with open(os.path.join(drive[0], "firmware.uf2"), "wb") as f:
+            f.write(data)
+    except OSError:
+        pass                          # the drive can vanish as the last block lands
+    return wait_for_port(args, 120)
+
+
+# ---- the base image ------------------------------------------------------------------
+def load_zip(path):
+    if path:
+        with open(path, "rb") as f:
+            data = f.read()
+    else:
+        data = download(LATEST.format(REPO), "the latest FXOS base image")
+    z = zipfile.ZipFile(io.BytesIO(data))
+    files = {n: z.read(n) for n in z.namelist() if not n.endswith("/")}
+    for need in ("main.py", "fxboot.py", "fxos/ota.py") + CONFIG:
+        if need not in files:
+            die("{} isn't an FXOS base image (no {})".format(path or "The download", need))
+    print("Base image:", z.comment.decode(errors="replace") or "fxos-base.zip")
+    return files
+
+
 MKDIRS = """
-import os
+import os, json
 for d in ('config', 'fxos'):
     try:
         os.mkdir(d)
     except OSError:
         pass
+# A board with nothing installed starts afresh, forgetting versions it rolled back before
+# (e.g. a first install that failed on old firmware), so it tries them again
+try:
+    if json.load(open('.ota/state.json')).get('version') is None:
+        os.remove('.ota/state.json')
+except Exception:
+    pass
 """
+
+CLEANUP = """
+import os
+try:
+    os.remove('{p}')
+except OSError:
+    pass
+""".replace("{p}", PARKED)
 
 
 # ---- config files --------------------------------------------------------------------
@@ -160,12 +373,10 @@ SECRETS = (   # name, prompt, required, hide the saved value
 )
 
 
-def read_secrets(path):
-    """NAME = value lines from a secrets file on this PC, read without running it."""
-    with open(path) as f:
-        tree = ast.parse(f.read(), path)
+def parse_values(text, name="secrets"):
+    """NAME = value lines from a config file, read without running it."""
     values = {}
-    for node in tree.body:
+    for node in ast.parse(text, name).body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
             try:
                 values[node.targets[0].id] = ast.literal_eval(node.value)
@@ -190,11 +401,10 @@ def secrets_py(template, defaults):
     """Ask for each secret, offering the defaults file's value (else the template's)."""
     print("\nWi-Fi and MQTT (the same for every board in the house; Enter keeps [the default]):")
     text = template
-    url = re.search(r'^OTA_URL = "(.*)"$', template, re.M)
-    base = {"OTA_URL": url.group(1) if url else None}
+    blank = parse_values(template)
     answers = {}
     for name, prompt, required, hide in SECRETS:
-        default = defaults.get(name, base.get(name, None if required else ""))
+        default = defaults.get(name, blank.get(name) or (None if required else ""))
         value = ask(prompt, default, check=bool if required else None, hide=hide)
         answers[name] = value
         if value or name != "OTA_KEY":
@@ -208,41 +418,57 @@ def secrets_py(template, defaults):
 
 def known_boards():
     try:
-        with urllib.request.urlopen(BOARDS.format(REPO), timeout=10) as r:
-            return json.load(r)
+        return json.loads(download(BOARDS.format(REPO), "the board list"))
     except Exception:
         return None
 
 
 # ---- main ----------------------------------------------------------------------------
 def main():
+    global parked_on
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("zip", nargs="?", help="base image zip (default: fxos-base.zip here, else the latest release)")
-    ap.add_argument("--port", help="the board's serial port, e.g. COM5 (default: the first one found)")
+    ap.add_argument("zip", nargs="?", help="base image zip (default: download the latest release)")
+    ap.add_argument("--port", help="the board's serial port, e.g. COM5 (default: the one found)")
     ap.add_argument("--secrets", help="secrets file whose values are the defaults "
                                       "(default: fxos-secrets.py or secrets.py next to this script)")
+    ap.add_argument("--flash", action="store_true", help="flash the firmware even if it's new enough")
+    ap.add_argument("--firmware", help="a Tiny FX W .uf2 to flash instead of downloading the latest")
+    ap.add_argument("--drive", help="where the board's RPI-RP2 drive mounts, if it isn't found")
     args = ap.parse_args()
 
-    if importlib.util.find_spec("mpremote") is None:
-        die("mpremote isn't installed. Run:\n    {} -m pip install mpremote\nthen this again."
-            .format("py" if os.name == "nt" else "python3"))
-
+    ensure_mpremote()
     files = load_zip(args.zip)
-    print("""
-Plug the board in by USB and close Thonny.
-If FXOS is already on this board, put it in safe mode first: right after it powers on, while
-its number shows on the outputs, hold Boot until the number stays lit.""")
-    input("Press Enter when ready...")
+    template_secrets = files["config/secrets.py"].decode()
 
-    has_main, has_device, has_secrets, current = probe(args.port)
-    if has_main:
-        print("This board already has a main.py: it will be replaced by FXOS's loader.")
+    # 1. The board, with nothing running on it
+    port = find_board(args)
+    board = {"device": None, "secrets": None, "number": None, "missing": ["MicroPython"]}
+    if port:
+        port = park(port, args)
+        board = probe(port)
+        print("Board on {}: {}".format(port, board["firmware"]))
 
-    # config/device.py
+    # 2. Firmware
+    if board["missing"] or args.flash or args.firmware:
+        if board["missing"]:
+            print("\nThis board's firmware is missing what FXOS needs: {}.".format(", ".join(board["missing"])))
+        if not yes("Flash Pimoroni's latest Tiny FX W firmware? (replaces everything on the board; "
+                   "its FXOS settings are kept)"):
+            die("FXOS can't run without it. Nothing was installed.")
+        parked_on = None              # flashing may wipe the parked main.py anyway
+        port = flash(port, args)
+        port = park(port, args)       # a fresh firmware's own main.py, if any
+        after = probe(port)
+        print("Board on {}: {}".format(port, after["firmware"]))
+        if after["missing"]:
+            die("The new firmware still lacks {}. Try --firmware with a .uf2 from "
+                "https://github.com/pimoroni/picofx/releases".format(", ".join(after["missing"])))
+
+    # 3. config/device.py (always written: flashing may have wiped the board)
     write = {}
-    if has_device and current not in (None, "None") and yes(
-            "It's already board {}. Keep that number and channel?".format(current)):
-        pass
+    if board["device"] and board["number"] is not None and yes(
+            "It's board {}. Keep that number and channel?".format(board["number"])):
+        write["config/device.py"] = board["device"]
     else:
         boards = known_boards()
         if boards:
@@ -255,37 +481,40 @@ its number shows on the outputs, hold Boot until the number stays lit.""")
         channel = ask("Update channel (branch to follow)", "main")
         write["config/device.py"] = device_py(files["config/device.py"].decode(), number, channel)
 
-    # config/secrets.py
+    # 4. config/secrets.py
     source = find_secrets(args.secrets)
-    if has_secrets and not args.secrets and yes("It already has config/secrets.py. Keep it?"):
-        pass
+    if board["secrets"] and not args.secrets and yes("It already has Wi-Fi/MQTT settings. Keep them?"):
+        write["config/secrets.py"] = board["secrets"]
     else:
-        defaults = read_secrets(source) if source else {}
+        defaults = {}
         if source:
+            with open(source) as f:
+                defaults = parse_values(f.read(), source)
             print("Defaults from", source)
-        text, answers = secrets_py(files["config/secrets.py"].decode(), defaults)
+        text, answers = secrets_py(template_secrets, defaults)
         write["config/secrets.py"] = text
-        save = source or os.path.join(HERE, DEFAULT_SECRETS[0])
-        if any(answers.get(k) != v for k, v in defaults.items()) or not source:
-            if yes("Save these as the defaults for the next board? ({}, includes passwords)".format(
-                    save), default=False):
+        # No defaults file yet, and something other than the template's values: offer to keep them
+        blank = parse_values(template_secrets)
+        if not source and any(v != blank.get(k, "") for k, v in answers.items()):
+            save = os.path.join(HERE, DEFAULT_SECRETS[0])
+            if yes("Save these as the defaults for the next board? ({}, includes passwords)".format(save)):
                 with open(save, "w") as f:
                     f.write(text)
 
-    # Everything but the config templates, then the config we just wrote
+    # 5. Copy: the base image, our config, main.py last (so a half-done copy doesn't boot)
     with tempfile.TemporaryDirectory() as tmp:
         commands = [["exec", MKDIRS]]
         todo = {n: d for n, d in files.items() if n not in CONFIG}
         todo.update({n: t.encode() for n, t in write.items()})
-        # main.py last: if the copy stops part-way, the board doesn't boot a half-installed loader
         for i, (name, data) in enumerate(sorted(todo.items(), key=lambda kv: (kv[0] == "main.py", kv[0]))):
             local = os.path.join(tmp, str(i))
             with open(local, "wb") as f:
                 f.write(data)
             commands.append(["fs", "cp", local, ":" + name])
-        commands.append(["reset"])
+        commands += [["exec", CLEANUP], ["reset"]]
         print("\nCopying {} files...".format(len(todo)))
-        mpremote(args.port, *commands)
+        mpremote(port, *commands)
+    parked_on = None
 
     print("""
 Done. The board is restarting: it shows its number, joins Wi-Fi, downloads the rest of FXOS
@@ -297,3 +526,5 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         die("Stopped.")
+    finally:
+        unpark()                      # stopped part-way, by an error or EOF: put main.py back
