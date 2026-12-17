@@ -135,7 +135,8 @@ def main(argv=None):
     print("--- HA sees:")
     print("  sounds     " + (", ".join(tiny.wav.log) or "none"))
     for k in ("light", "mode", "scene", "volume", "showcase_volume", "capabilities", "last_error"):
-        print("  {:10} {}".format(k, mqtt.retained.get(base + k)))
+        if base + k in mqtt.retained:              # a board with no speaker has no volumes
+            print("  {:10} {}".format(k, mqtt.retained[base + k]))
     return rt, mqtt, tiny, stage
 
 

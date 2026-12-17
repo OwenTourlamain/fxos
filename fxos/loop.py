@@ -30,6 +30,7 @@ def build(tiny, log=print):
     """Stage + scenes + runtime, without the network. The simulator uses this too."""
     stage = Stage(tiny, settings["CHANNELS"], settings["SOUND_DIR"], settings["VOLUME"],
                   settings["CHANNEL_GAIN"], settings["SHOWCASE_VOLUME"])
+    stage.sound.enabled = settings["SPEAKER"]
     scenes, errors = catalog.load(log=log)
     rt = Runtime(scenes, stage, settings["DEFAULT_SCENE"], log=log)
     if errors:
