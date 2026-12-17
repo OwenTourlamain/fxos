@@ -1,5 +1,5 @@
 {
- "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/16c2cae5f27b8029c534d8d28ba93effa5fa6b50/",
+ "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/924e85d07f1f309a98c5ebe97addf88246235410/",
  "board": 63,
  "files": {
   "board/__init__.py": {
@@ -116,10 +116,15 @@
    "sha256": "d8b31b888a8cd5ebf790ad052867a2341f156886d6370fb0b4f519ed482c5bd0",
    "size": 8561,
    "src": "fxos/stage.py"
+  },
+  "lib/umqtt/simple.py": {
+   "sha256": "c971cda4179e9872befbf8c62264cebb11ba637f7ec45bdd1fad3259ac23c841",
+   "size": 7118,
+   "src": "lib/umqtt/simple.py"
   }
  },
  "format": 1,
  "name": "test",
- "source": "main@16c2cae",
- "version": "8f2af96e723d"
+ "source": "main@924e85d",
+ "version": "37c5f287832e"
 }
