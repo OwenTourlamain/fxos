@@ -1,5 +1,5 @@
 {
- "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/924e85d07f1f309a98c5ebe97addf88246235410/",
+ "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/8754bfed93e80cd5d97d2033ac729fd3f7981f02/",
  "board": 63,
  "files": {
   "board/__init__.py": {
@@ -8,7 +8,7 @@
    "src": "boards/test/__init__.py"
   },
   "board/config.py": {
-   "sha256": "79664a80fad11e0270d0dce6c202c6f90f75268429933cbf9d38428a60d228d4",
+   "sha256": "f79741d8d1b727fd8a890f92bab23e695ef73aa892655633d98eee7394ac579c",
    "size": 412,
    "src": "boards/test/config.py"
   },
@@ -125,6 +125,6 @@
  },
  "format": 1,
  "name": "test",
- "source": "main@924e85d",
- "version": "37c5f287832e"
+ "source": "main@8754bfe",
+ "version": "d641fbfbdfa6"
 }

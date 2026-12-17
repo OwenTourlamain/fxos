@@ -1,5 +1,5 @@
 {
- "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/924e85d07f1f309a98c5ebe97addf88246235410/",
+ "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/8754bfed93e80cd5d97d2033ac729fd3f7981f02/",
  "board": 1,
  "files": {
   "board/__init__.py": {
@@ -155,6 +155,6 @@
  },
  "format": 1,
  "name": "sanctum",
- "source": "main@924e85d",
+ "source": "main@8754bfe",
  "version": "e0eed33166a0"
 }
