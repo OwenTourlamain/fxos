@@ -111,3 +111,27 @@ def test_every_sanctum_sound_is_on_the_board():
             cued |= set(re.findall(r'"(\w+\.wav)"', open(os.path.join(folder, "scenes", name)).read()))
     shipped = set(os.listdir(os.path.join(folder, "sounds")))
     assert cued and cued <= shipped, cued - shipped
+
+
+def test_board_without_speaker_has_no_volume():
+    """The gauntlet (SPEAKER = False): no volume controls in HA."""
+    r = run_sim("pass", ["--board", "gauntlet", "--until", "40", "--at", "1 play snap"],
+                "{'topics': sorted(mqtt.retained), 'volume': mqtt.retained['homeassistant/number/' + uid + '/volume/config'], "
+                "'showcase': mqtt.retained['homeassistant/number/' + uid + '/showcase_volume/config'], "
+                "'subs': sorted(mqtt.handlers)}")
+    assert r["volume"] == "" and r["showcase"] == ""          # removed from HA
+    assert not any(t.endswith("/volume") or t.endswith("/showcase_volume") for t in r["topics"])
+    assert not any("volume" in t for t in r["subs"])
+
+
+def test_no_speaker_plays_nothing():
+    """A scene with sounds, on a board set to SPEAKER = False, stays silent."""
+    r = run_sim("from fxos.config import settings; settings['SPEAKER'] = False",
+                ["--board", "sanctum", "--until", "12", "--at", "1 play strange_volley"], "{'peaks': tiny.wav.peaks}")
+    assert r["peaks"] == {}
+
+
+def test_gauntlet_colours_light_their_stones():
+    r = simulate('1 light {"state":"ON","color":{"h":0,"s":100}}', board="gauntlet")
+    assert r["caps"]["fixed"][3] == {"name": "reality", "hue": 0}
+    assert r["outputs"][3] > 0.5 and r["outputs"][0] < 0.01    # Reality on, Time off

@@ -54,6 +54,9 @@ REST_LOOK = {}
 # or give a scene name to play it
 BOOT_BUTTON = "toggle"
 
+# Does this board have a speaker? False: no sound is played and HA gets no volume controls
+SPEAKER = True
+
 # Where the WAV files are, with a trailing slash ("" for the root). A board's sounds/ folder
 # lands in /board/sounds/
 SOUND_DIR = "board/sounds/"

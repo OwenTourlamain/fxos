@@ -12,6 +12,7 @@ fxos.sound - one WAV loop at a time, never cut off mid-sound.
 
 update(dt) must run every frame; the stage does that for you.
 A cue for a file that isn't on the board just fades to silence.
+On a board with no speaker (enabled = False) every cue is silence.
 """
 
 import os
@@ -30,6 +31,7 @@ class Soundtrack:
         self.target = 0.0
         self.rate = 2.0
         self.muted = False       # while True, cues fade to silence instead (for auto-played scenes)
+        self.enabled = True      # False on a board with no speaker (SPEAKER = False): nothing ever plays
 
     def has(self, name):
         try:
@@ -39,7 +41,7 @@ class Soundtrack:
             return False
 
     def cue(self, name, level=1.0, fade=0.6):
-        if self.muted:
+        if self.muted or not self.enabled:
             name = None
         if name is not None and not self.has(name):
             print("sound: missing", self.directory + name)

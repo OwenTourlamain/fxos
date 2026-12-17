@@ -13,7 +13,8 @@ Sanctum's entity IDs stay the same):
   button  <once scene>     one per once scene                     -> request("once", key)
   number  Volume           0-100, master volume
   number  Showcase volume  0-100, scenes Showcase plays on its own, as a share of Volume
-  (HA sends both numbers retained, so the board gets them back after a restart)
+  (HA sends both numbers retained, so the board gets them back after a restart;
+  a board with SPEAKER = False has neither)
   sensor  Scene            NAME of what's playing, or "Off"
   diagnostics: sensor Firmware, sensor Last error, button Restart (restarting also checks for updates)
 
@@ -63,14 +64,15 @@ class HomeAssistant:
         self.colour_mode = "hs"
         self.hue, self.sat, self.kelvin = 280.0, 90.0, 2700
         self.on_off = on_off_only(settings["CHANNELS"], settings["RGB_LIGHT"])
+        self.speaker = settings["SPEAKER"]
 
         mqtt.will = (self.base + "/status", "offline")
         mqtt.on_connect = self.announce
-        for topic, handler in (("light/set", self.on_light),
-                               ("mode/set", self.on_mode), ("play", self.on_play),
-                               ("volume/set", self.on_volume),
-                               ("showcase_volume/set", self.on_showcase_volume),
-                               ("restart", self.on_restart)):
+        handlers = [("light/set", self.on_light), ("mode/set", self.on_mode), ("play", self.on_play),
+                    ("restart", self.on_restart)]
+        if self.speaker:
+            handlers += [("volume/set", self.on_volume), ("showcase_volume/set", self.on_showcase_volume)]
+        for topic, handler in handlers:
             mqtt.subscribe(self.base + "/" + topic, handler)
         mqtt.subscribe("homeassistant/status", self.on_ha_status)
         runtime.listeners.append(lambda rt: self.publish_state())
@@ -194,12 +196,18 @@ class HomeAssistant:
                     "name": scene.name, "icon": scene.icon or "mdi:play-circle",
                     "command_topic": b + "/play", "payload_press": scene.key})
 
-        # retain: HA's last setting waits on the broker and comes back when the board restarts
-        config("number", "volume", {
-            "name": "Volume", "icon": "mdi:volume-high", "min": 0, "max": 100, "step": 5,
-            "unit_of_measurement": "%", "retain": True,
-            "command_topic": b + "/volume/set", "state_topic": b + "/volume"})
-        if any(s.mode == "once" and s.auto for s in scenes) and "showcase" in self.runtime.scenes:
+        # retain: HA's last setting waits on the broker and comes back when the board restarts.
+        # With no speaker there are no volume controls (an empty config removes any HA has)
+        if self.speaker:
+            config("number", "volume", {
+                "name": "Volume", "icon": "mdi:volume-high", "min": 0, "max": 100, "step": 5,
+                "unit_of_measurement": "%", "retain": True,
+                "command_topic": b + "/volume/set", "state_topic": b + "/volume"})
+        else:
+            for key in ("volume", "showcase_volume"):
+                self.mqtt.publish("homeassistant/number/{}/{}/config".format(self.uid, key), "", retain=True)
+        if (self.speaker and any(s.mode == "once" and s.auto for s in scenes)
+                and "showcase" in self.runtime.scenes):
             config("number", "showcase_volume", {
                 "name": "Showcase volume", "icon": "mdi:theater", "min": 0, "max": 100, "step": 5,
                 "unit_of_measurement": "%", "retain": True,
@@ -242,10 +250,11 @@ class HomeAssistant:
             light.update({"brightness": rt.brightness, "color_mode": self.colour_mode,
                           "color": {"h": self.hue, "s": self.sat}, "color_temp": self.kelvin})
         self.mqtt.publish(b + "/light", json.dumps(light), retain=True)
-        for topic, value in (("mode", mode.name if mode else ""),
-                             ("volume", str(int(self.sound.volume * 100 + 0.5))),
-                             ("showcase_volume", str(int(self.sound.showcase * 100 + 0.5))),
-                             ("scene", playing.name if playing else "Off")):
+        values = [("mode", mode.name if mode else ""), ("scene", playing.name if playing else "Off")]
+        if self.speaker:
+            values += [("volume", str(int(self.sound.volume * 100 + 0.5))),
+                       ("showcase_volume", str(int(self.sound.showcase * 100 + 0.5)))]
+        for topic, value in values:
             self.mqtt.publish(b + "/" + topic, value, retain=True)
         err = rt.last_error
         self.mqtt.publish(b + "/last_error", "{}: {}".format(*err)[:250] if err else "none", retain=True)

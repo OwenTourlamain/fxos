@@ -1,7 +1,9 @@
 # The Nano Gauntlet (LEGO 76223): one Infinity Stone on each output, the RGB output lights
-# five LEDs behind and under the gauntlet. No speaker. Overrides fxos/defaults.py.
+# five LEDs behind and under the gauntlet. Overrides fxos/defaults.py.
 
 DEVICE_NAME = "Nano Gauntlet"
+
+SPEAKER = False             # no speaker: no sounds, no volume controls in HA
 
 # Stone positions as on the set: Time on the thumb, Mind in the big setting on the back
 # of the hand, Power, Space, Reality and Soul across the knuckles, index to little finger.
