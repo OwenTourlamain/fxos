@@ -252,33 +252,9 @@ for name, test in (('picofx 1.2', 'from picofx import ease'),
         exec(test)
     except Exception:
         missing.append(name)
-# Anything FXOS doesn't use, e.g. a hand-copied older setup's scenes/ and sounds/: it takes
-# flash the first update needs
-KEEP = ('main.py', 'fxboot.py', 'config', 'fxos', 'lib', 'board', '.ota', '{parked}')
-leftovers = [p for p in sorted(os.listdir('/')) if p not in KEEP]
-leftovers += ['config/' + p for p in sorted(os.listdir('config')) if p.endswith('.py')
-              and p not in ('__init__.py', 'device.py', 'secrets.py')] if 'config' in os.listdir('/') else []
-st = os.statvfs('/')
 print('{m}' + json.dumps({'device': read('config/device.py'), 'secrets': read('config/secrets.py'),
-      'number': n, 'missing': missing, 'firmware': os.uname().version, 'leftovers': leftovers,
-      'free': st[0] * st[3], 'size': st[0] * st[2]}))
-""".replace("{m}", MARK).replace("{parked}", PARKED)
-
-REMOVE = """
-import os
-def rm(p):
-    try:
-        if os.stat(p)[0] & 0x4000:
-            for q in os.listdir(p):
-                rm(p + '/' + q)
-            os.rmdir(p)
-        else:
-            os.remove(p)
-    except OSError:
-        pass
-for p in {paths!r}:
-    rm(p)
-"""
+      'number': n, 'missing': missing, 'firmware': os.uname().version}))
+""".replace("{m}", MARK)
 
 
 def probe(port):
@@ -493,17 +469,6 @@ def main():
         if after["missing"]:
             die("The new firmware still lacks {}. Try --firmware with a .uf2 from "
                 "https://github.com/pimoroni/picofx/releases".format(", ".join(after["missing"])))
-
-    # 2b. Leftovers from an older setup (e.g. the prototype's scenes/ and sounds/)
-    if port:
-        now = probe(port)
-        if now.get("leftovers"):
-            print("\nThe board has files FXOS doesn't use, probably from an older setup:\n  "
-                  + "\n  ".join(now["leftovers"])
-                  + "\n({} KB free of {} KB; FXOS downloads its scenes and sounds into that space)".format(
-                      now["free"] // 1024, now["size"] // 1024))
-            if yes("Remove them?"):
-                mpremote(port, ["exec", REMOVE.replace("{paths!r}", repr(tuple(now["leftovers"])))])
 
     # 3. config/device.py (always written: flashing may have wiped the board)
     write = {}
