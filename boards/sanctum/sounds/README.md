@@ -2,8 +2,9 @@
 
 Seamless loops from Pimoroni's [picofx](https://github.com/pimoroni/picofx) shared example sounds
 (`examples/shared/examples/sounds/`, picofx commit `fa1d13b`), which come from
-[fx-sounds](https://github.com/pimoroni/fx-sounds): 22.05 kHz, 16-bit mono WAV, dedicated to the
-public domain under CC0 1.0 (full text below).
+[fx-sounds](https://github.com/pimoroni/fx-sounds), dedicated to the public domain under CC0 1.0
+(full text below). Resampled to 11.025 kHz 16-bit mono with `tools/prep_sound.py` to halve
+their size; the Tiny FX's speaker can't play what that drops.
 
 | File | Used by |
 |---|---|
@@ -12,7 +13,7 @@ public domain under CC0 1.0 (full text below).
 | elec_arc_buzz.wav | Wanda's Hex |
 | scifi_teleporter.wav | Convergence, Sling Ring Portal |
 
-They ship to `/board/sounds/` by OTA (about 530 KB). Markdown files aren't shipped.
+They ship to `/board/sounds/` by OTA (about 260 KB). Markdown files aren't shipped.
 
 ---
 

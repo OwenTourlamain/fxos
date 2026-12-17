@@ -115,6 +115,10 @@ another at 40% of Volume; `sound=False` (the default) silently.
 A board with no speaker sets `SPEAKER = False` in `board/config.py`: nothing plays, and HA
 gets no Volume or Showcase volume (any it had are removed).
 
+Flash is tight (about 850 KB for everything), so put a board's sounds through
+`tools/prep_sound.py` (16-bit mono, 11.025 kHz, loops kept seamless; needs ffmpeg). The
+player takes 16- or 32-bit PCM only, at any rate.
+
 ## Desktop simulator and tests
 
 ```
