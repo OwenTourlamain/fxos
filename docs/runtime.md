@@ -35,7 +35,7 @@ plays, plays it, and presents the board to Home Assistant. Boot, OTA and rollbac
     sounds/              WAVs
 /config/secrets.py       Wi-Fi, MQTT, OTA_URL                     (local, never OTA'd)
 /config/device.py        BOARD_ID = 1                        (local, never OTA'd)
-/lib/                    picofx, tiny_fx, timing, umqtt.simple
+/lib/                    umqtt.simple (from this repo's lib/); picofx, tiny_fx, timing come with Pimoroni's firmware
 ```
 
 Settings layer (later wins): `fxos/defaults.py` < `config/secrets.py` < `config/device.py` < `board/config.py`.

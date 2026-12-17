@@ -8,6 +8,7 @@ out exactly like the board's filesystem, plus the installer that copies it on.
 writes
     dist/fxos-base.zip   main.py, fxboot.py               stage-0 loader (USB only, never OTA'd)
                          fxos/__init__.py, fxos/ota.py    stage-1, so the board can fetch the rest
+                         lib/umqtt/simple.py              MQTT client, not in Pimoroni's firmware
                          config/__init__.py
                          config/device.py                 template: BOARD_ID, OTA_CHANNEL
                          config/secrets.py                template: Wi-Fi, MQTT, OTA_URL filled in
@@ -30,6 +31,7 @@ FILES = (
     ("fxboot.py", "loader/fxboot.py"),
     ("fxos/__init__.py", "fxos/__init__.py"),
     ("fxos/ota.py", "fxos/ota.py"),
+    ("lib/umqtt/simple.py", "lib/umqtt/simple.py"),     # Pimoroni's firmware 1.2.2 lacks it
     ("config/__init__.py", "loader/config/__init__.py"),
     ("config/device.py", "loader/config/device.py"),
     ("config/secrets.py", "loader/config/secrets.example.py"),

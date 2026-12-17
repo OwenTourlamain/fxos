@@ -107,7 +107,8 @@ It does the rest, asking only for what it can't know:
 2. moves the board's `main.py` aside and restarts it, so nothing (FXOS included) runs while it
    works, and puts it back if you stop part-way. No safe mode needed;
 3. checks the firmware. FXOS needs Pimoroni's Tiny FX W firmware v1.2 or later, for picofx 1.2,
-   `tiny_fx`, `timing` and `umqtt.simple`. Older firmware (e.g. Oct 2024's v1.23.0 build)
+   `tiny_fx` and `timing`. (`umqtt.simple`, which that firmware no longer includes, comes with
+   FXOS in `lib/umqtt/`.) Older firmware (e.g. Oct 2024's v1.23.0 build)
    lacks them: the runtime can't start and the first update is rolled back. If it's missing
    or too old, it offers to flash the latest
    `tiny_fx_w-v<version>-pimoroni-micropython-with-libs-and-examples.uf2` from

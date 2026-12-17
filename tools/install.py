@@ -247,7 +247,7 @@ except Exception:
 missing = []
 for name, test in (('picofx 1.2', 'from picofx import ease'),
                    ('tiny_fx.boot_taps', 'from tiny_fx import TinyFX; TinyFX.boot_taps'),
-                   ('timing', 'import timing'), ('umqtt.simple', 'import umqtt.simple')):
+                   ('timing', 'import timing')):
     try:
         exec(test)
     except Exception:
