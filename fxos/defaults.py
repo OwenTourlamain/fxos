@@ -54,15 +54,21 @@ REST_LOOK = {}
 # or give a scene name to play it
 BOOT_BUTTON = "toggle"
 
-# Where the WAV files are, with a trailing slash ("" for the root)
-SOUND_DIR = "sounds/"
+# Where the WAV files are, with a trailing slash ("" for the root). A board's sounds/ folder
+# lands in /board/sounds/
+SOUND_DIR = "board/sounds/"
 
-# Master volume at start-up, 0.0-1.0 (HA can change it after)
+# Master volume at start-up, 0.0-1.0. HA's Volume changes it, and HA keeps the last value it
+# set, so it comes back after a restart
 VOLUME = 1.0
+
+# How loud the scenes Showcase plays on its own are, as a share of the master volume, 0.0-1.0
+# (0 = silent, as before). HA's Showcase volume changes it
+SHOWCASE_VOLUME = 0.5
 
 # Ambient and showcase modes: random gaps between events, as (min, max) minutes
 AMBIENT_MINUTES = (15, 60)      # little flickers and blinks
-SHOWCASE_MINUTES = (30, 90)     # full scenes, played silently
+SHOWCASE_MINUTES = (30, 90)     # full scenes, at SHOWCASE_VOLUME
 
 # ---- Runtime ----------------------------------------------------------------
 # Frames a second for scene logic and sound fades (the lights themselves update at 100)

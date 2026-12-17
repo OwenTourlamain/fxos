@@ -7,6 +7,8 @@ fxos.sound - one WAV loop at a time, never cut off mid-sound.
     sound.cut()                                            # instant silence, for drama
     sound.volume = 0.5                                     # master volume (HA's volume control)
     sound.muted = True                                     # cues fade to silence until un-muted
+    sound.gain = 0.5                                       # this scene plays at half the master volume
+    sound.showcase = 0.5                                   # Showcase's own volume (HA), relative to master
 
 update(dt) must run every frame; the stage does that for you.
 A cue for a file that isn't on the board just fades to silence.
@@ -16,10 +18,12 @@ import os
 
 
 class Soundtrack:
-    def __init__(self, wav, directory="", volume=1.0):
+    def __init__(self, wav, directory="", volume=1.0, showcase=0.5):
         self.wav = wav
         self.directory = directory
-        self.volume = volume
+        self.volume = volume     # master volume, 0-1 (HA's Volume)
+        self.showcase = showcase # scenes Showcase plays on its own, 0-1 of master (HA's Showcase volume)
+        self.gain = 1.0          # the playing scene's share of master; Showcase lowers it for its scenes
         self.file = None
         self.next = None
         self.vol = 0.0
@@ -68,4 +72,4 @@ class Soundtrack:
         else:
             self.vol = max(self.target, self.vol - step)
         if self.file:
-            self.wav.volume = max(0.0, min(1.0, self.vol * self.volume))
+            self.wav.volume = max(0.0, min(1.0, self.vol * self.volume * self.gain))

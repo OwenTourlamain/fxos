@@ -17,6 +17,7 @@ Inside a scene's run(), time passes with:
     yield from stage.wait(5, during=fn)          # fn(t, secs) every frame, t going 0 to 1
     yield from stage.forever()                   # until the manager switches scene
     yield from stage.play("strange_volley")      # run another scene inside this one, silently
+    yield from stage.play("strange_volley", sound=0.4)   # ...or with sound, at 40% of master volume
 
 Long random gaps (for ambient and showcase modes):
     timer = RandomTimer(15, 60)                  # due somewhere between 15 and 60 minutes from now
@@ -79,7 +80,7 @@ class Switched:
 
 
 class Stage:
-    def __init__(self, tiny, channels, sound_dir="", volume=1.0, gains=None):
+    def __init__(self, tiny, channels, sound_dir="", volume=1.0, gains=None, showcase_volume=0.5):
         self.tiny = tiny                     # a tiny_fx.TinyFX (or the simulator's stand-in)
         self.channels, self.channel_info = normalise_channels(channels)
         # Per-channel boost for parts that look dimmer than the rest (e.g. dark red elements):
@@ -96,7 +97,7 @@ class Stage:
         self.player = MonoPlayer(outputs)
         self.rgb = ColourPlayer(self.tiny.rgb)
         self.player.pair(self.rgb)
-        self.sound = Soundtrack(self.tiny.wav, sound_dir, volume)
+        self.sound = Soundtrack(self.tiny.wav, sound_dir, volume, showcase_volume)
         self.scenes = {}                     # filled in by the runtime
         self.__effects = [OFF] * 6
         self.__curves = [DEFAULT_CURVE] * 6
@@ -165,15 +166,20 @@ class Stage:
         return [key for key, scene in self.scenes.items() if scene.mode == "once" and scene.auto]
 
     def play(self, key, sound=False):
-        """Run another scene to its end, inside the current one. Silent unless sound=True."""
+        """
+        Run another scene to its end, inside the current one. Silent unless sound is given:
+        True plays it at full (master) volume, a number 0-1 at that share of it.
+        """
         scene = self.scenes.get(key)
         if scene is None:
             print("stage: no scene", key)
             return
-        print("stage: playing", scene.name, "" if sound else "(silent)")
-        was_muted = self.sound.muted
-        self.sound.muted = not sound
-        if not sound:
+        gain = 1.0 if sound is True else float(sound or 0)
+        print("stage: playing", scene.name, "(sound {}%)".format(int(gain * 100)) if gain else "(silent)")
+        was_muted, was_gain = self.sound.muted, self.sound.gain
+        self.sound.muted = gain <= 0
+        self.sound.gain = gain
+        if gain <= 0:
             self.sound.cue(None)
         try:
             yield from scene.start(self)
@@ -181,7 +187,7 @@ class Stage:
             print("stage:", key, "failed:")
             sys.print_exception(e)
         finally:
-            self.sound.muted = was_muted
+            self.sound.muted, self.sound.gain = was_muted, was_gain
 
     # ---- housekeeping -----------------------------------------------------
     def update(self, delta_s):

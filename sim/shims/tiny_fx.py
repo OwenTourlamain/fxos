@@ -15,8 +15,19 @@ class SimLED(PseudoLED):
 class SimWav:
     def __init__(self):
         self.playing = None
-        self.volume = 1.0
+        self._volume = 1.0
         self.log = []
+        self.peaks = {}          # file -> loudest volume it was played at
+
+    @property
+    def volume(self):
+        return self._volume
+
+    @volume.setter
+    def volume(self, v):
+        self._volume = v
+        if self.playing:
+            self.peaks[self.playing] = max(self.peaks.get(self.playing, 0.0), v)
 
     def play_wav(self, path, loop=False):
         self.playing = path

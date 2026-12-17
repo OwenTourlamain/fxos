@@ -11,7 +11,9 @@ Sanctum's entity IDs stay the same):
                            plain on -> drop the colour, resume the mode
   select  Mode             loop scene NAMEs                       -> request("mode", key)
   button  <once scene>     one per once scene                     -> request("once", key)
-  number  Volume           0-100
+  number  Volume           0-100, master volume
+  number  Showcase volume  0-100, scenes Showcase plays on its own, as a share of Volume
+  (HA sends both numbers retained, so the board gets them back after a restart)
   sensor  Scene            NAME of what's playing, or "Off"
   diagnostics: sensor Firmware, sensor Last error, button Restart (restarting also checks for updates)
 
@@ -41,6 +43,14 @@ def board_uid():
     return "fxos_" + "".join("{:02x}".format(b) for b in machine.unique_id())
 
 
+def _percent(payload, current):
+    """HA's 0-100 as 0-1; a payload that isn't a number keeps the current value."""
+    try:
+        return max(0.0, min(100.0, float(payload))) / 100
+    except ValueError:
+        return current
+
+
 class HomeAssistant:
     def __init__(self, runtime, mqtt, settings, sound):
         self.runtime = runtime
@@ -59,6 +69,7 @@ class HomeAssistant:
         for topic, handler in (("light/set", self.on_light),
                                ("mode/set", self.on_mode), ("play", self.on_play),
                                ("volume/set", self.on_volume),
+                               ("showcase_volume/set", self.on_showcase_volume),
                                ("restart", self.on_restart)):
             mqtt.subscribe(self.base + "/" + topic, handler)
         mqtt.subscribe("homeassistant/status", self.on_ha_status)
@@ -118,7 +129,11 @@ class HomeAssistant:
         self.runtime.request("once", payload)
 
     def on_volume(self, payload):
-        self.sound.volume = max(0, min(100, float(payload))) / 100
+        self.sound.volume = _percent(payload, self.sound.volume)
+        self.publish_state()
+
+    def on_showcase_volume(self, payload):
+        self.sound.showcase = _percent(payload, self.sound.showcase)
         self.publish_state()
 
     def on_restart(self, payload):
@@ -179,10 +194,16 @@ class HomeAssistant:
                     "name": scene.name, "icon": scene.icon or "mdi:play-circle",
                     "command_topic": b + "/play", "payload_press": scene.key})
 
+        # retain: HA's last setting waits on the broker and comes back when the board restarts
         config("number", "volume", {
             "name": "Volume", "icon": "mdi:volume-high", "min": 0, "max": 100, "step": 5,
-            "unit_of_measurement": "%",
+            "unit_of_measurement": "%", "retain": True,
             "command_topic": b + "/volume/set", "state_topic": b + "/volume"})
+        if any(s.mode == "once" and s.auto for s in scenes) and "showcase" in self.runtime.scenes:
+            config("number", "showcase_volume", {
+                "name": "Showcase volume", "icon": "mdi:theater", "min": 0, "max": 100, "step": 5,
+                "unit_of_measurement": "%", "retain": True,
+                "command_topic": b + "/showcase_volume/set", "state_topic": b + "/showcase_volume"})
 
         config("sensor", "scene", {"name": "Scene", "icon": "mdi:movie-open", "state_topic": b + "/scene"})
 
@@ -223,6 +244,7 @@ class HomeAssistant:
         self.mqtt.publish(b + "/light", json.dumps(light), retain=True)
         for topic, value in (("mode", mode.name if mode else ""),
                              ("volume", str(int(self.sound.volume * 100 + 0.5))),
+                             ("showcase_volume", str(int(self.sound.showcase * 100 + 0.5))),
                              ("scene", playing.name if playing else "Off")):
             self.mqtt.publish(b + "/" + topic, value, retain=True)
         err = rt.last_error

@@ -9,7 +9,7 @@ with stand-ins for the hardware and MQTT, and prints what each output shows.
         --at "32 light {\"state\":\"OFF\"}"
 
 Commands (sent as HA would, through fxos.ha):
-    light <json>   mode <NAME>   play <key>   volume N   tap (Boot button)
+    light <json>   mode <NAME>   play <key>   volume N   showcase N (Showcase volume)   tap (Boot button)
     light takes HA's JSON light schema: {"state":"ON","color":{"h":240,"s":100}}, {"state":"ON","color_temp":2200},
     {"state":"ON","effect":"Battle"}, {"state":"ON","brightness":128}, {"state":"OFF"}
 Times are seconds of virtual time; a minute of simulation takes about a second.
@@ -91,7 +91,8 @@ def main(argv=None):
     ha = HomeAssistant(rt, mqtt, settings, stage.sound)
     ha.announce()
     base = ha.base + "/"
-    topics = {"light": "light/set", "mode": "mode/set", "play": "play", "volume": "volume/set"}
+    topics = {"light": "light/set", "mode": "mode/set", "play": "play", "volume": "volume/set",
+              "showcase": "showcase_volume/set"}
 
     script = []
     for item in args.at:
@@ -132,7 +133,8 @@ def main(argv=None):
         simclock.advance(frame)
 
     print("--- HA sees:")
-    for k in ("light", "mode", "scene", "capabilities", "last_error"):
+    print("  sounds     " + (", ".join(tiny.wav.log) or "none"))
+    for k in ("light", "mode", "scene", "volume", "showcase_volume", "capabilities", "last_error"):
         print("  {:10} {}".format(k, mqtt.retained.get(base + k)))
     return rt, mqtt, tiny, stage
 
