@@ -48,7 +48,7 @@ no colour, effects are still the loop scenes). The test board (63, `boards/test/
 
 ```python
 DEVICE_NAME = "test board"
-CHANNELS = {"led": {"out": 1, "light": "cool", "dimmable": False}}
+CHANNELS = {"led": {"out": 2, "light": "cool", "dimmable": False}}
 RGB_LIGHT = False
 REST_LOOK = {"led": 1.0}     # Static, the default mode: LED on
 ```

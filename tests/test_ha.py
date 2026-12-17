@@ -60,11 +60,11 @@ def test_on_off_board_is_a_plain_light():
     assert d["supported_color_modes"] == ["onoff"] and "brightness" not in d
     assert r["light"]["color_mode"] == "onoff" and "brightness" not in r["light"]
     assert r["caps"] == {"cool": ["led"], "on_off": ["led"]}
-    assert r["outputs"][0] == 1.0                      # resting look: the LED on
+    assert r["outputs"][1] == 1.0                      # resting look: the LED on
 
 
 def test_on_off_board_switches():
     r = simulate('1 light {"state":"OFF"}', board="test")
-    assert r["light"]["state"] == "OFF" and r["outputs"][0] == 0.0
+    assert r["light"]["state"] == "OFF" and r["outputs"][1] == 0.0
     r = simulate('1 light {"state":"OFF"}', '2 light {"state":"ON"}', board="test")
-    assert r["light"]["state"] == "ON" and r["outputs"][0] == 1.0
+    assert r["light"]["state"] == "ON" and r["outputs"][1] == 1.0
