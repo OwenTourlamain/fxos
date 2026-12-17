@@ -127,6 +127,12 @@ def mpremote(port, *commands, capture=False, check=True, timeout=None):
     return r.stdout if capture else None
 
 
+def restart(port, script):
+    """Run a script that restarts the board. The USB port vanishes under mpremote as it does,
+    which it reports as a (harmless) error, so don't wait for output and don't show it."""
+    mpremote(port, ["exec", "--no-follow", script], capture=True, check=False, timeout=20)
+
+
 # ---- finding the board ---------------------------------------------------------------
 def boards_on_usb():
     from serial.tools import list_ports
@@ -210,7 +216,7 @@ def park(port, args):
     """Move main.py aside and restart, so nothing (FXOS, its watchdog) runs while we work."""
     global parked_on
     print("Stopping whatever the board is running...")
-    mpremote(port, ["exec", PARK], check=False, timeout=20)
+    restart(port, PARK)
     parked_on = port
     time.sleep(1)
     return wait_for_port(args, 30)
@@ -221,7 +227,7 @@ def unpark():
     global parked_on
     if parked_on:
         port, parked_on = parked_on, None
-        mpremote(port, ["exec", UNPARK], check=False, timeout=20)
+        mpremote(port, ["exec", UNPARK], capture=True, check=False, timeout=20)
 
 
 PROBE = r"""
@@ -241,7 +247,7 @@ except Exception:
 missing = []
 for name, test in (('picofx 1.2', 'from picofx import ease'),
                    ('tiny_fx.boot_taps', 'from tiny_fx import TinyFX; TinyFX.boot_taps'),
-                   ('timing', 'import timing'), ('umqtt.simple', 'import umqtt.simple')):
+                   ('timing', 'import timing')):
     try:
         exec(test)
     except Exception:
@@ -289,7 +295,7 @@ def flash(port, args):
         name, url = latest_firmware()
         data = download(url, name)
     if port:
-        mpremote(port, ["exec", "import machine; machine.bootloader()"], check=False, timeout=15)
+        restart(port, "import machine; machine.bootloader()")
     drive = wait_for(lambda: uf2_drives(args.drive), 20)
     if not drive:
         print("""
@@ -325,7 +331,7 @@ def load_zip(path):
 
 MKDIRS = """
 import os, json
-for d in ('config', 'fxos'):
+for d in {dirs!r}:
     try:
         os.mkdir(d)
     except OSError:
@@ -503,8 +509,9 @@ def main():
 
     # 5. Copy: the base image, our config, main.py last (so a half-done copy doesn't boot)
     with tempfile.TemporaryDirectory() as tmp:
-        commands = [["exec", MKDIRS]]
         todo = {n: d for n, d in files.items() if n not in CONFIG}
+        dirs = sorted({"/".join(n.split("/")[:i]) for n in todo for i in range(1, n.count("/") + 1)})
+        commands = [["exec", MKDIRS.replace("{dirs!r}", repr(tuple(dirs)))]]
         todo.update({n: t.encode() for n, t in write.items()})
         for i, (name, data) in enumerate(sorted(todo.items(), key=lambda kv: (kv[0] == "main.py", kv[0]))):
             local = os.path.join(tmp, str(i))
