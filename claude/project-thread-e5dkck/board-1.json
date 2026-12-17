@@ -1,5 +1,5 @@
 {
- "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/4ec63493f5b52e7a3ee3e1a92c7e9c21397f8786/",
+ "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/e13ce9d2317fe8148a3067510462bf8f9bd01710/",
  "board": 1,
  "files": {
   "board/__init__.py": {
@@ -146,10 +146,15 @@
    "sha256": "d8b31b888a8cd5ebf790ad052867a2341f156886d6370fb0b4f519ed482c5bd0",
    "size": 8561,
    "src": "fxos/stage.py"
+  },
+  "lib/umqtt/simple.py": {
+   "sha256": "c971cda4179e9872befbf8c62264cebb11ba637f7ec45bdd1fad3259ac23c841",
+   "size": 7118,
+   "src": "lib/umqtt/simple.py"
   }
  },
  "format": 1,
  "name": "sanctum",
- "source": "claude/project-thread-e5dkck@4ec6349",
- "version": "c2cb9f972573"
+ "source": "claude/project-thread-e5dkck@e13ce9d",
+ "version": "e0eed33166a0"
 }
