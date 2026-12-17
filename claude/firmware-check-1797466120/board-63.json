@@ -1,5 +1,5 @@
 {
- "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/a11bc8953e6a303ae636718919111f3d771fc597/",
+ "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/fcc9cfbf0ec854c6c1d2ea2b7c7f382072c684bf/",
  "board": 63,
  "files": {
   "board/__init__.py": {
@@ -120,6 +120,6 @@
  },
  "format": 1,
  "name": "test",
- "source": "claude/firmware-check-1797466120@a11bc89",
+ "source": "claude/firmware-check-1797466120@fcc9cfb",
  "version": "8f2af96e723d"
 }
