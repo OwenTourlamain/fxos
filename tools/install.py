@@ -14,7 +14,8 @@ secrets.py), with the same lines as config/secrets.py (WIFI_SSID = "...", and so
 values are offered as the defaults, so Enter accepts each one. --secrets picks another file.
 
 Needs Python 3 and mpremote (`py -m pip install mpremote`). Close Thonny first: only one
-program can use the board's USB port at a time. The board needs MicroPython already on it.
+program can use the board's USB port at a time. The board needs Pimoroni's Tiny FX W
+MicroPython already on it, v1.2 or later (picofx 1.2, tiny_fx, timing, umqtt): this checks.
 """
 
 import argparse
@@ -112,26 +113,51 @@ try:
     n = device.BOARD_ID
 except Exception:
     pass
-print('{m}', has('main.py'), has('config/device.py'), has('config/secrets.py'), n)
+missing = []
+for name, test in (('picofx-1.2', 'from picofx import ease'),
+                   ('tiny_fx.boot_taps', 'from tiny_fx import TinyFX; TinyFX.boot_taps'),
+                   ('timing', 'import timing'), ('umqtt.simple', 'import umqtt.simple')):
+    try:
+        exec(test)
+    except Exception:
+        missing.append(name)
+print('{m}', has('main.py'), has('config/device.py'), has('config/secrets.py'), n, ','.join(missing) or '-')
 """.replace("{m}", MARK)
+
+FIRMWARE = """This board's MicroPython is missing what FXOS needs: {}.
+Flash Pimoroni's current Tiny FX W firmware first (it has picofx 1.2, tiny_fx, timing and umqtt):
+  1. Download tiny_fx_w-v<latest>-pimoroni-micropython-with-libs-and-examples.uf2 from
+     https://github.com/pimoroni/picofx/releases (this replaces everything on the board)
+  2. Hold Boot while plugging the board in; it shows up as a drive called RPI-RP2
+  3. Copy the .uf2 onto that drive; the board restarts when it's done
+Then run this again."""
 
 
 def probe(port):
     out = mpremote(port, ["exec", PROBE], capture=True)
     for line in out.splitlines():
         if line.startswith(MARK):
-            main, device, secrets, number = line.split()[1:5]
+            main, device, secrets, number, missing = line.split()[1:6]
+            if missing != "-":
+                die(FIRMWARE.format(missing.replace(",", ", ")))
             return main == "1", device == "1", secrets == "1", number
     die("Couldn't read the board:\n" + out)
 
 
 MKDIRS = """
-import os
+import os, json
 for d in ('config', 'fxos'):
     try:
         os.mkdir(d)
     except OSError:
         pass
+# A board with nothing installed starts afresh, forgetting versions it rolled back before
+# (e.g. a first install that failed on old firmware), so it tries them again
+try:
+    if json.load(open('.ota/state.json')).get('version') is None:
+        os.remove('.ota/state.json')
+except Exception:
+    pass
 """
 
 

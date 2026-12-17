@@ -93,8 +93,13 @@ GitHub release has it attached as `fxos-base.zip`, laid out exactly like the boa
 `install.py`. The latest is always at
 `https://github.com/OwenTourlamain/fxos/releases/latest/download/fxos-base.zip`.
 
-First, flash MicroPython onto the board (the Pimoroni Tiny FX build), and add the board's
-number to `boards.json` in the repo and push. Then either:
+First, flash Pimoroni's Tiny FX W firmware, **v1.2 or later**, the
+`tiny_fx_w-v<version>-pimoroni-micropython-with-libs-and-examples.uf2` from
+[pimoroni/picofx releases](https://github.com/pimoroni/picofx/releases) (hold Boot while
+plugging in, copy the .uf2 onto the RPI-RP2 drive). FXOS needs the picofx 1.2, `tiny_fx`,
+`timing` and `umqtt.simple` it brings; older firmware (e.g. Oct 2024's v1.23.0 build) lacks
+them, the runtime can't start, and the first update is rolled back. `install.py` checks this.
+Then add the board's number to `boards.json` in the repo and push. Then either:
 
 **One command (recommended).** Needs Python and mpremote (`py -m pip install mpremote`, once).
 Close Thonny, plug the board in, and run:
