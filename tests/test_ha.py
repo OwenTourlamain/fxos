@@ -68,3 +68,46 @@ def test_on_off_board_switches():
     assert r["light"]["state"] == "OFF" and r["outputs"][1] == 0.0
     r = simulate('1 light {"state":"OFF"}', '2 light {"state":"ON"}', board="test")
     assert r["light"]["state"] == "ON" and r["outputs"][1] == 1.0
+
+
+def run_sim(code_before, args, result):
+    """Like simulate(), with code run before the simulator starts and a custom RESULT expression."""
+    code = ("import json, sys; args = json.loads(sys.argv[1]); sys.argv = ['simulate'] + args; "
+            "sys.path.insert(0, 'sim'); import simulate; " + code_before + "; "
+            "rt, mqtt, tiny, stage = simulate.main(['--quiet'] + args); "
+            "uid = __import__('fxos.ha', fromlist=['x']).board_uid(); b = 'fxos/' + uid[5:] + '/'; "
+            "print('RESULT ' + json.dumps(" + result + "))")
+    out = subprocess.run([sys.executable, "-c", code, json.dumps(args)],
+                         cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    return json.loads(out.split("RESULT ", 1)[1])
+
+
+def test_showcase_plays_with_sound_at_showcase_volume():
+    """Showcase's own scenes play with sound, at Showcase volume x Volume."""
+    r = run_sim("from fxos.config import settings; settings['SHOWCASE_MINUTES'] = (0.1, 0.1); "
+                "settings['AMBIENT_MINUTES'] = (60, 60)",
+                ["--board", "sanctum", "--until", "40", "--at", "1 volume 80", "--at", "1 showcase 50",
+                 "--at", "2 mode Showcase"],
+                "{'peaks': tiny.wav.peaks, 'showcase': mqtt.retained[b + 'showcase_volume'], "
+                "'config': json.loads(mqtt.retained['homeassistant/number/' + uid + '/showcase_volume/config'])}")
+    assert r["peaks"], "Showcase played no sound"
+    assert max(r["peaks"].values()) <= 0.4 + 1e-6          # 50% of 80%
+    assert r["showcase"] == "50" and r["config"]["retain"] is True
+
+
+def test_buttons_play_at_full_volume():
+    r = run_sim("pass", ["--board", "sanctum", "--until", "12", "--at", "1 volume 60", "--at", "1 play strange_volley"],
+                "{'peaks': tiny.wav.peaks}")
+    assert abs(r["peaks"]["board/sounds/elec_sparks.wav"] - 0.6) < 1e-6
+
+
+def test_every_sanctum_sound_is_on_the_board():
+    """Each sound a Sanctum scene cues ships in boards/sanctum/sounds."""
+    import re
+    folder = os.path.join(ROOT, "boards", "sanctum")
+    cued = set()
+    for name in os.listdir(os.path.join(folder, "scenes")):
+        if name.endswith(".py"):
+            cued |= set(re.findall(r'"(\w+\.wav)"', open(os.path.join(folder, "scenes", name)).read()))
+    shipped = set(os.listdir(os.path.join(folder, "sounds")))
+    assert cued and cued <= shipped, cued - shipped

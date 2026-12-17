@@ -147,7 +147,8 @@ class Runtime:
             layer, key, params = top
             scene = self.scenes[key]
             self.log("scene: {} [{}]".format(scene.name, layer))
-            self.stage.sound.muted = False          # scenes the runtime starts always have sound
+            self.stage.sound.muted = False          # scenes the runtime starts always have sound,
+            self.stage.sound.gain = 1.0             # at the master volume
             self.current = (layer, key)
             try:
                 self.__run = scene.start(self.stage, params)

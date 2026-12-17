@@ -32,7 +32,7 @@ plays, plays it, and presents the board to Home Assistant. Boot, OTA and rollbac
 /board/                  this board's content                     (OTA'd per board)
     config.py            name, CHANNELS, DEFAULT_SCENE, timers, gains
     scenes/              board scenes; same key as a standard scene replaces it
-    sounds/              WAVs
+    sounds/              WAVs (SOUND_DIR = "board/sounds/")
 /config/secrets.py       Wi-Fi, MQTT, OTA_URL                     (local, never OTA'd)
 /config/device.py        BOARD_ID = 1                        (local, never OTA'd)
 /lib/                    umqtt.simple (from this repo's lib/); picofx, tiny_fx, timing come with Pimoroni's firmware
@@ -74,7 +74,7 @@ which can roll back a fresh update.
 NAME = "Strange's Volley"     # shown in HA
 MODE = "once"                 # loop | once | intent
 ICON = "mdi:auto-fix"
-AUTO = True                   # once only: Showcase may play it, silently
+AUTO = True                   # once only: Showcase may play it, at the Showcase volume
 PARAMS = {"rgb": None}        # optional: then run(stage, params) gets params merged over these
 
 def run(stage):
@@ -99,11 +99,18 @@ seconds later.
 
 ## HA entities
 
-One colour light per diorama, plus Mode, scene buttons, Volume, Scene and diagnostics:
+One colour light per diorama, plus Mode, scene buttons, Volume, Showcase volume, Scene and diagnostics:
 Firmware (version from fxboot), Last error (with the runtime state as attributes) and
 Restart (restarting also checks for updates). See `docs/lights.md` for the light.
 Note: Mode options are now sorted by name; the Sanctum's "Static" mode key changed from
 `resting` to `static` (keys aren't visible in HA for loop scenes, so no entity changes).
+
+### Sound
+
+Scenes you trigger (buttons, Boot) play at **Volume**. Scenes Showcase plays on its own play at
+**Showcase volume**, a share of Volume (0 = silent). Both numbers are sent retained by HA, so
+the board gets them back after a restart. `stage.play(key, sound=0.4)` plays a scene inside
+another at 40% of Volume; `sound=False` (the default) silently.
 
 ## Desktop simulator and tests
 
