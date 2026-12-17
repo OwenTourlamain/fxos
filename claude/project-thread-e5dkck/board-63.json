@@ -1,5 +1,5 @@
 {
- "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/2695c62b31fb618aee819129acc344b12aa425e5/",
+ "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/b39c6b64d1500b978e1b5e1f29f6d95fd1774a4c/",
  "board": 63,
  "files": {
   "board/__init__.py": {
@@ -120,6 +120,6 @@
  },
  "format": 1,
  "name": "test",
- "source": "claude/project-thread-e5dkck@2695c62",
+ "source": "claude/project-thread-e5dkck@b39c6b6",
  "version": "8f2af96e723d"
 }
