@@ -33,7 +33,7 @@ def heartbeat(stage):
 
 def ripple(stage):
     """A shimmer passes across the stones, one after another."""
-    order = list(_base.STONES)
+    order = list(_base.ACROSS)
     if random.random() < 0.5:
         order.reverse()
     effects = {name: delay(i * 0.25, SequenceFX([(1.0, 0.3), (0.2, 0.3)], then=StaticFX(_base.STONE)))

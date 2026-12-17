@@ -22,6 +22,9 @@ COLOURS = {
 }
 STONES = tuple(COLOURS)
 
+# Where they sit, from the thumb across the knuckles to the back of the hand
+ACROSS = ("time", "power", "space", "reality", "soul", "mind")
+
 REST_CURVE = ease(1.0, 1.0)
 
 
