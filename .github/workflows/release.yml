@@ -1,7 +1,8 @@
 # Builds the base image for every published GitHub release and attaches it:
 #   fxos-base.zip   the files a new board needs, laid out like the board (main.py, fxboot.py,
 #                   fxos/__init__.py, fxos/ota.py, config/ templates with OTA_URL filled in)
-#   install.py      one-command installer: py install.py  (copies the zip on with mpremote,
+#   install.py      the only download a user needs: py install.py  (flashes firmware if needed,
+#                   fetches the latest zip, copies it on with mpremote,
 #                   asks for the board number and Wi-Fi/MQTT, writes config/)
 # The latest is always at  https://github.com/<owner>/<repo>/releases/latest/download/fxos-base.zip
 # Run it by hand (Actions > Base image > Run workflow) to get the zip as a build artifact

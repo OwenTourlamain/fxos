@@ -93,32 +93,47 @@ GitHub release has it attached as `fxos-base.zip`, laid out exactly like the boa
 `install.py`. The latest is always at
 `https://github.com/OwenTourlamain/fxos/releases/latest/download/fxos-base.zip`.
 
-First, flash Pimoroni's Tiny FX W firmware, **v1.2 or later**, the
-`tiny_fx_w-v<version>-pimoroni-micropython-with-libs-and-examples.uf2` from
-[pimoroni/picofx releases](https://github.com/pimoroni/picofx/releases) (hold Boot while
-plugging in, copy the .uf2 onto the RPI-RP2 drive). FXOS needs the picofx 1.2, `tiny_fx`,
-`timing` and `umqtt.simple` it brings; older firmware (e.g. Oct 2024's v1.23.0 build) lacks
-them, the runtime can't start, and the first update is rolled back. `install.py` checks this.
-Then add the board's number to `boards.json` in the repo and push. Then either:
+Add the board's number to `boards.json` in the repo and push. Then either:
 
-**One command (recommended).** Needs Python and mpremote (`py -m pip install mpremote`, once).
-Close Thonny, plug the board in, and run:
+**One command (recommended).** Download `install.py` from the
+[latest release](https://github.com/OwenTourlamain/fxos/releases/latest): it's the only file
+you need, plus Python 3. Close Thonny, plug the board in by USB, and run:
 
     py install.py
 
-It downloads the latest base image (or uses `fxos-base.zip` if it's next to it), asks for the
-board number, update channel, Wi-Fi and MQTT, writes `config/device.py` and
-`config/secrets.py`, copies everything on and restarts the board.
+It does the rest, asking only for what it can't know:
+
+1. installs mpremote (which talks to the board over USB) if it's missing;
+2. moves the board's `main.py` aside and restarts it, so nothing (FXOS included) runs while it
+   works, and puts it back if you stop part-way. No safe mode needed;
+3. checks the firmware. FXOS needs Pimoroni's Tiny FX W firmware v1.2 or later, for picofx 1.2,
+   `tiny_fx`, `timing` and `umqtt.simple`. Older firmware (e.g. Oct 2024's v1.23.0 build)
+   lacks them: the runtime can't start and the first update is rolled back. If it's missing
+   or too old, it offers to flash the latest
+   `tiny_fx_w-v<version>-pimoroni-micropython-with-libs-and-examples.uf2` from
+   [pimoroni/picofx](https://github.com/pimoroni/picofx/releases): it puts the board in its
+   bootloader, copies the .uf2 onto the RPI-RP2 drive and waits for it to restart. If the board
+   doesn't switch by itself, it asks you to unplug it, hold Boot and plug it back in. A board
+   that's already in its bootloader (no MicroPython at all) is flashed the same way. Flashing
+   can wipe the board, so it reads the board's settings first and puts them back;
+4. downloads the latest base image;
+5. asks for the board number and update channel (or offers to keep the board's), and Wi-Fi and
+   MQTT (or offers to keep the board's);
+6. copies it all on, `main.py` last, and restarts the board.
+
+Options: `--port COM5` if several boards are plugged in, `--flash` to reflash even new-enough
+firmware, `--firmware file.uf2` to flash a file you have, `--drive E:\` if the RPI-RP2 drive
+isn't found, and a base image zip as the argument to use it instead of the latest release.
 
 To skip retyping Wi-Fi and MQTT, put a secrets file next to `install.py`, named
 `fxos-secrets.py` (or `secrets.py`), with the same lines as `config/secrets.py`
 (`WIFI_SSID = "..."` and so on). Its values become the defaults, so Enter accepts each one.
-`--secrets file.py` picks a different file. If you type something new, it offers to save it
-back as the new defaults. That file has passwords in it: it's in `.gitignore`, so keep it out
-of the repo. Use `--port COM5` if several boards are plugged in. On a board that already has
-FXOS, put it in safe mode first (hold Boot while its number shows); it offers to keep the board's number and secrets.
+`--secrets file.py` picks a different file. With no such file, once you've typed your own
+values it offers to save them as `fxos-secrets.py` for the next board. That file has
+passwords in it: it's in `.gitignore`, so keep it out of the repo.
 
-**By hand, with Thonny.** Unzip `fxos-base.zip`, edit `config/device.py` (`BOARD_ID`) and
+**By hand, with Thonny.** Flash the firmware above yourself (hold Boot while plugging in,
+copy the .uf2 onto the RPI-RP2 drive), then unzip `fxos-base.zip`, edit `config/device.py` (`BOARD_ID`) and
 `config/secrets.py` (Wi-Fi, MQTT) on your PC, then upload the whole folder's contents to `/`
 on the board (in Thonny's Files pane, select them all, right-click, Upload to /).
 Re-uploading the zip's `config/` over a set-up board would replace its settings, so skip that
