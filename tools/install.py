@@ -331,7 +331,7 @@ def load_zip(path):
 
 MKDIRS = """
 import os, json
-for d in ('config', 'fxos'):
+for d in {dirs!r}:
     try:
         os.mkdir(d)
     except OSError:
@@ -509,8 +509,9 @@ def main():
 
     # 5. Copy: the base image, our config, main.py last (so a half-done copy doesn't boot)
     with tempfile.TemporaryDirectory() as tmp:
-        commands = [["exec", MKDIRS]]
         todo = {n: d for n, d in files.items() if n not in CONFIG}
+        dirs = sorted({"/".join(n.split("/")[:i]) for n in todo for i in range(1, n.count("/") + 1)})
+        commands = [["exec", MKDIRS.replace("{dirs!r}", repr(tuple(dirs)))]]
         todo.update({n: t.encode() for n, t in write.items()})
         for i, (name, data) in enumerate(sorted(todo.items(), key=lambda kv: (kv[0] == "main.py", kv[0]))):
             local = os.path.join(tmp, str(i))
