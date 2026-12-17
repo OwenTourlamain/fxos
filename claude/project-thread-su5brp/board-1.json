@@ -1,5 +1,5 @@
 {
- "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/e9e15d73f1ddda33feca95b8c3902f44b986e3b9/",
+ "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/be796a0bc441eeaa3b853f1c92c7717a0fb54fc7/",
  "board": 1,
  "files": {
   "board/__init__.py": {
@@ -63,23 +63,23 @@
    "src": "boards/sanctum/scenes/wanda_hex.py"
   },
   "board/sounds/elec_arc_buzz.wav": {
-   "sha256": "1d82159a8c10b3af6eb85b94e79654427496c7a11a2c0fb623631237be44c656",
-   "size": 88312,
+   "sha256": "143ed5c4ca9b8193570c5c92b8975870e4dff9fab9f18d4d7b8ada115de068c4",
+   "size": 44144,
    "src": "boards/sanctum/sounds/elec_arc_buzz.wav"
   },
   "board/sounds/elec_sparks.wav": {
-   "sha256": "b9e461e3309be38a8152c3c5b6c9b19d85547918632721c4d61c054cfb0fc997",
-   "size": 132412,
+   "sha256": "fdc9938a2d99b85cff87b8b31a69bbadb1e57495db6d0a7cc9249b4117b5dae7",
+   "size": 66194,
    "src": "boards/sanctum/sounds/elec_sparks.wav"
   },
   "board/sounds/elec_tesla_coil.wav": {
-   "sha256": "c0e825309b0fe361994c14f1befd441a2d795ebc320e89850b1fcfb1b403670b",
-   "size": 176512,
+   "sha256": "af0f9170df2ee3ff9b301c4432c873b32dbffe34d4827d223e54027a3c0d2748",
+   "size": 88244,
    "src": "boards/sanctum/sounds/elec_tesla_coil.wav"
   },
   "board/sounds/scifi_teleporter.wav": {
-   "sha256": "6cadf5e45a319c4501c645ec36c4b160ff0cef5069b095cf54680ebe3ba2c782",
-   "size": 132412,
+   "sha256": "14b3598da1514697b775b3b994dce63d56bfdaea379d259130402f421ff63a74",
+   "size": 66194,
    "src": "boards/sanctum/sounds/scifi_teleporter.wav"
   },
   "fxos/__init__.py": {
@@ -195,6 +195,6 @@
  },
  "format": 1,
  "name": "sanctum",
- "source": "claude/project-thread-su5brp@e9e15d7",
- "version": "cf5b2fd668e6"
+ "source": "claude/project-thread-su5brp@be796a0",
+ "version": "d030ab9886cb"
 }
