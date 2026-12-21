@@ -1,5 +1,5 @@
 {
- "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/6c788f37becc8d1e3bcf85a867772f798a4d278b/",
+ "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/032b4eef9c511dca6afedaa9eac6b02d02b09d1e/",
  "board": 1,
  "files": {
   "board/__init__.py": {
@@ -8,8 +8,8 @@
    "src": "boards/sanctum/__init__.py"
   },
   "board/config.py": {
-   "sha256": "ffe2f54a72eb6b5073c2b62c2bdeb55976cfad5d58f557902732761984f4f9a0",
-   "size": 1202,
+   "sha256": "9efd85857c2d3aa4327212e4fa14bffda2fe14002b356d54d2a5f2899b486235",
+   "size": 1248,
    "src": "boards/sanctum/config.py"
   },
   "board/scenes/__init__.py": {
@@ -180,6 +180,6 @@
  },
  "format": 1,
  "name": "sanctum",
- "source": "main@6c788f3",
- "version": "57fe65c5f495"
+ "source": "main@032b4ee",
+ "version": "cd63ad1f7a4f"
 }
