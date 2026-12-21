@@ -4,7 +4,7 @@ DEVICE_NAME = "Sanctum Diorama"
 
 # "light" says what each output is, so HA colour commands know what to light.
 CHANNELS = {
-    "street": {"out": 1, "light": "cool"},                # street lamp, back right
+    "blast": {"out": 1, "light": "fixed", "hue": 200},    # Iron Man's repulsor blast, pale blue, aimed up at Wanda
     "pink": {"out": 2, "light": "fixed", "hue": 330},     # pink noodle, Zombie -> Dark Strange
     "blue": {"out": 3, "light": "fixed", "hue": 225},     # blue noodle spiral + dish strip, Dark -> Zombie
     "hex_l": {"out": 4, "light": "fixed", "hue": 0, "min_sat": 50},     # Wanda's left hand -> Mordo
@@ -18,3 +18,5 @@ DEFAULT_SCENE = "static"      # the resting look is board/scenes/_base.py's look
 AMBIENT_MINUTES = (3, 30)     # vignettes every 3-30 minutes
 SHOWCASE_MINUTES = (15, 45)
 CHANNEL_GAIN = {"hex_l": 3, "hex_r": 3}
+
+SPEAKER = False               # the speaker was taken out (Dec 2026): no sounds, no volume controls in HA

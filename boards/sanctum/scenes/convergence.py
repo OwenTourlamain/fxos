@@ -1,10 +1,11 @@
 """Every fight at full tilt, a shockwave, then darkness - before the Sanctum comes back."""
 
 from picofx import fade
-from picofx.mono import FlashFX, FlickerFX
+from picofx.mono import FlashFX
 
 from fxos.effects import BrownoutFX, SequenceFX, SpellFX, Tug, TugSideFX
 from fxos.stage import OFF
+from board.scenes._base import RepulsorFX
 
 NAME = "Convergence"
 MODE = "once"
@@ -21,7 +22,7 @@ def run(stage):
                 hex_r=FlashFX(speed=2, flashes=2, window=0.4, phase=0.5),
                 rgb=spell,
                 house=BrownoutFX(spell, base=0.9, duck=0.4, dip=0.5, sag=0.0),
-                street=FlickerFX(dimness=0.8, bright_min=0.1, bright_max=0.6, dim_min=0.03, dim_max=0.2),
+                blast=RepulsorFX(charge=0.3, fire=0.2, decay=0.3, rest=0.3, rest_max=1.0),
                 curve=stage.all(None))
 
     def build(t, s):

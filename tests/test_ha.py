@@ -82,9 +82,14 @@ def run_sim(code_before, args, result):
     return json.loads(out.split("RESULT ", 1)[1])
 
 
+# The Sanctum has no speaker now (SPEAKER = False) and ships no sounds: these tests give it one back
+WITH_SPEAKER = ("from fxos.config import settings; settings['SPEAKER'] = True; "
+                "import fxos.sound; fxos.sound.Soundtrack.has = lambda self, name: True")
+
+
 def test_showcase_plays_with_sound_at_showcase_volume():
     """Showcase's own scenes play with sound, at Showcase volume x Volume."""
-    r = run_sim("from fxos.config import settings; settings['SHOWCASE_MINUTES'] = (0.1, 0.1); "
+    r = run_sim(WITH_SPEAKER + "; settings['SHOWCASE_MINUTES'] = (0.1, 0.1); "
                 "settings['AMBIENT_MINUTES'] = (60, 60)",
                 ["--board", "sanctum", "--until", "40", "--at", "1 volume 80", "--at", "1 showcase 50",
                  "--at", "2 mode Showcase"],
@@ -96,21 +101,16 @@ def test_showcase_plays_with_sound_at_showcase_volume():
 
 
 def test_buttons_play_at_full_volume():
-    r = run_sim("pass", ["--board", "sanctum", "--until", "12", "--at", "1 volume 60", "--at", "1 play strange_volley"],
+    r = run_sim(WITH_SPEAKER, ["--board", "sanctum", "--until", "12", "--at", "1 volume 60", "--at", "1 play strange_volley"],
                 "{'peaks': tiny.wav.peaks}")
     assert abs(r["peaks"]["board/sounds/elec_sparks.wav"] - 0.6) < 1e-6
 
 
-def test_every_sanctum_sound_is_on_the_board():
-    """Each sound a Sanctum scene cues ships in boards/sanctum/sounds."""
-    import re
-    folder = os.path.join(ROOT, "boards", "sanctum")
-    cued = set()
-    for name in os.listdir(os.path.join(folder, "scenes")):
-        if name.endswith(".py"):
-            cued |= set(re.findall(r'"(\w+\.wav)"', open(os.path.join(folder, "scenes", name)).read()))
-    shipped = set(os.listdir(os.path.join(folder, "sounds")))
-    assert cued and cued <= shipped, cued - shipped
+def test_sanctum_has_no_speaker():
+    """Owen took the Sanctum's speaker out (Dec 2026): no volume controls, nothing plays."""
+    r = run_sim("pass", ["--board", "sanctum", "--until", "12", "--at", "1 play strange_volley"],
+                "{'peaks': tiny.wav.peaks, 'volume': mqtt.retained['homeassistant/number/' + uid + '/volume/config']}")
+    assert r["peaks"] == {} and r["volume"] == ""
 
 
 def test_board_without_speaker_has_no_volume():

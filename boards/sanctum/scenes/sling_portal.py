@@ -19,11 +19,10 @@ def run(stage):
     stage.sound.cue("scifi_teleporter.wav", level=0.2, fade=1.5)
     sparks = ColourCycleFX(RandomFX(interval=0.04, brightness_min=0.3), colours=SPARKS, order="random",
                            interval=0.05, interval_max=0.15)
-    # The house dims so the portal's glow carries; the street lamp flickers in its draught
-    stage.scene(rgb=sparks, house=StaticFX(_base.HOUSE * 0.35), street=FlickerFX(dimness=0.3),
+    # The house dims so the portal's glow carries
+    stage.scene(rgb=sparks, house=StaticFX(_base.HOUSE * 0.35),
                 hex_r=RampFX(3, end=0.5),          # Wanda's right hand points at Wong: it catches the light
-                curve={"house": ease(1.5, 1.0), "street": ease(1.0, 1.0), "hex_r": None},
-                level={"street": _base.STREET})
+                curve={"house": ease(1.5, 1.0), "hex_r": None})
 
     def open_up(t, s):
         stage.sound.level(0.2 + 0.6 * t)
@@ -40,5 +39,5 @@ def run(stage):
     stage.sound.cut()
     yield from stage.wait(0.4)
     stage.set(rgb=OFF)
-    _base.restore(stage, ("house", "street"))
+    _base.restore(stage, ("house",))
     yield from stage.wait(1.5)

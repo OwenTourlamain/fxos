@@ -135,6 +135,6 @@ doesn't mangle them and picofx relies on that). Every board file also compiles w
 ## Not done / open
 
 - Not yet run on a real board.
-- Sanctum channel kinds confirmed by Owen: house warm, street cool, Wanda's hands light for red.
+- Sanctum channel kinds confirmed by Owen: house warm, Wanda's hands light for red; output 1 is now Iron Man's pale blue blast (Dec 2026).
 - `set_scenes()` exists for hot-reloading scenes without a reboot, but nothing calls it yet
   (fxboot updates by rebooting).
