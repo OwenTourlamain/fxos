@@ -1,5 +1,5 @@
 {
- "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/be796a0bc441eeaa3b853f1c92c7717a0fb54fc7/",
+ "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/96bb26a6732a5c390b5a66234b62cfe8cde6c2d1/",
  "board": 63,
  "files": {
   "board/__init__.py": {
@@ -28,8 +28,8 @@
    "src": "fxos/config.py"
   },
   "fxos/defaults.py": {
-   "sha256": "90ad8d5af31ffd7e19701fbff8d3bb150fd00c51c006f552245894d7abc20b31",
-   "size": 3437,
+   "sha256": "195592632a1e3c4686d2ddce90ba53aef8eaa78946597038ebb30b7466f28706",
+   "size": 3544,
    "src": "fxos/defaults.py"
   },
   "fxos/effects.py": {
@@ -38,8 +38,8 @@
    "src": "fxos/effects.py"
   },
   "fxos/ha.py": {
-   "sha256": "e118907fa1b39d9072fbb5078c1b737695ff513e572ec3f9f7389c30e02dddae",
-   "size": 12321,
+   "sha256": "63d27d74347b200563cdfe18bc66f550a75e84c9bf3c1a87a9b07f550790f733",
+   "size": 12737,
    "src": "fxos/ha.py"
   },
   "fxos/health.py": {
@@ -53,8 +53,8 @@
    "src": "fxos/intents.py"
   },
   "fxos/loop.py": {
-   "sha256": "319ff5b832181accc8dd6af190f71ba488496a20f3d7469dfcdb855fe152b3fc",
-   "size": 2860,
+   "sha256": "ff7b80b91b76dff5a94c734872c6429d690a0b8dbdea801af7c44b9a6e54f717",
+   "size": 2906,
    "src": "fxos/loop.py"
   },
   "fxos/mqtt.py": {
@@ -108,8 +108,8 @@
    "src": "fxos/scenes/static.py"
   },
   "fxos/sound.py": {
-   "sha256": "cc7786ab1e44171cbc9d3ee300267774ebce1f6eca7ad8af8246336ed57ba460",
-   "size": 3058,
+   "sha256": "93c0f9e9709db750652d326f35b5124051b55e6ad562b79dbbf06fdf2ec57c95",
+   "size": 3251,
    "src": "fxos/sound.py"
   },
   "fxos/stage.py": {
@@ -125,6 +125,6 @@
  },
  "format": 1,
  "name": "test",
- "source": "claude/project-thread-su5brp@be796a0",
- "version": "8ab06b5259e8"
+ "source": "claude/project-thread-su5brp@96bb26a",
+ "version": "0b49651ea6b7"
 }

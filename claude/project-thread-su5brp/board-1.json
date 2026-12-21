@@ -1,5 +1,5 @@
 {
- "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/be796a0bc441eeaa3b853f1c92c7717a0fb54fc7/",
+ "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/96bb26a6732a5c390b5a66234b62cfe8cde6c2d1/",
  "board": 1,
  "files": {
   "board/__init__.py": {
@@ -8,8 +8,8 @@
    "src": "boards/sanctum/__init__.py"
   },
   "board/config.py": {
-   "sha256": "4249f6cdc8fcaba0731b13db5136386f7077b27c3a036260bc965c8d49c72c16",
-   "size": 1063,
+   "sha256": "ffe2f54a72eb6b5073c2b62c2bdeb55976cfad5d58f557902732761984f4f9a0",
+   "size": 1202,
    "src": "boards/sanctum/config.py"
   },
   "board/scenes/__init__.py": {
@@ -18,69 +18,54 @@
    "src": "boards/sanctum/scenes/__init__.py"
   },
   "board/scenes/_base.py": {
-   "sha256": "0f32d58d6ae3eb18080c8dfe9f09a5b7c6fa348c08f8648ecefa961097e1327b",
-   "size": 1346,
+   "sha256": "ac67f432436c57e273a258e6d4b40a8dcab621b32ababf5236b0646208b80c36",
+   "size": 3239,
    "src": "boards/sanctum/scenes/_base.py"
   },
   "board/scenes/_vignettes.py": {
-   "sha256": "04dbfceb4381092852486251051209fc11d0eb190137eeb6c987c89406247d5a",
-   "size": 3447,
+   "sha256": "58e43358a7743225910edd243aadf81bfefe48a8719ff46e2e0505a02a74e322",
+   "size": 3283,
    "src": "boards/sanctum/scenes/_vignettes.py"
   },
   "board/scenes/battle.py": {
-   "sha256": "30628da440fed581e6dfe786d8c4fdb6c128a3e003f0495eb05d40b03f80b1fb",
-   "size": 1376,
+   "sha256": "d3b2e592691e09d57a24407124daaeed8403c4b01d869091ad21476a833a5028",
+   "size": 1430,
    "src": "boards/sanctum/scenes/battle.py"
   },
   "board/scenes/convergence.py": {
-   "sha256": "cb6b45d776b7ef5ef8b99937dcc204cee5f2e726a6fc507a8e65f3f819476bec",
-   "size": 1653,
+   "sha256": "c588ed7201123bab9b82d778915b843da47e9c1aa66b7b6db50dda4d85a07c33",
+   "size": 1669,
    "src": "boards/sanctum/scenes/convergence.py"
   },
   "board/scenes/noodle_duel.py": {
-   "sha256": "2c0e69f06c06afaa14a424b070b79bda5496bc8a67d30f2a92b1b9a5ab639f8e",
-   "size": 1865,
+   "sha256": "93c4255f79acf9114a335cbb5a4ea7719f4ad6c2b54c4a5f0a7a698c12f81a8c",
+   "size": 1770,
    "src": "boards/sanctum/scenes/noodle_duel.py"
   },
   "board/scenes/power_cut.py": {
-   "sha256": "7a5a53042a3fbfac77c9237c97a04b9e45dd5d2cb94a4583ab1d4478a9573d1e",
-   "size": 2192,
+   "sha256": "51e99c7c91e0d52f0af7ad146a749a9d48ec316714afce8dc86fb7e82cb66f59",
+   "size": 1982,
    "src": "boards/sanctum/scenes/power_cut.py"
   },
+  "board/scenes/repulsor_blast.py": {
+   "sha256": "273c66bcf8090fa2789784d661e0bdb81d28081433956e295bf5db9d787cc0dc",
+   "size": 2396,
+   "src": "boards/sanctum/scenes/repulsor_blast.py"
+  },
   "board/scenes/sling_portal.py": {
-   "sha256": "12aab2691e1ad5b5e9e5b0813e367757c1884ef5dc507b92c44a7425fa6ed187",
-   "size": 1809,
+   "sha256": "8b3f3ce872d210dbf15695c7483258eeddfd4695a91ec3bb6850b0b157aea9ec",
+   "size": 1654,
    "src": "boards/sanctum/scenes/sling_portal.py"
   },
   "board/scenes/strange_volley.py": {
-   "sha256": "6596a5555f96def0050a79523561af410dcfcf4d3d3dc4539c8b9ee26589cccb",
-   "size": 1648,
+   "sha256": "15cd1ab419b1114aee895dbdf9721340dc249e30c928f5615b553f78cc14191c",
+   "size": 1445,
    "src": "boards/sanctum/scenes/strange_volley.py"
   },
   "board/scenes/wanda_hex.py": {
-   "sha256": "86af8d409b50c9e742ecf6882c595f9d24f55594e952c745de34387e577839c9",
-   "size": 2630,
+   "sha256": "16b41c1156ef4ffbbb4d2a1b1ea3c65495dff9eead3712badc396bf36cedebdb",
+   "size": 2689,
    "src": "boards/sanctum/scenes/wanda_hex.py"
-  },
-  "board/sounds/elec_arc_buzz.wav": {
-   "sha256": "143ed5c4ca9b8193570c5c92b8975870e4dff9fab9f18d4d7b8ada115de068c4",
-   "size": 44144,
-   "src": "boards/sanctum/sounds/elec_arc_buzz.wav"
-  },
-  "board/sounds/elec_sparks.wav": {
-   "sha256": "fdc9938a2d99b85cff87b8b31a69bbadb1e57495db6d0a7cc9249b4117b5dae7",
-   "size": 66194,
-   "src": "boards/sanctum/sounds/elec_sparks.wav"
-  },
-  "board/sounds/elec_tesla_coil.wav": {
-   "sha256": "af0f9170df2ee3ff9b301c4432c873b32dbffe34d4827d223e54027a3c0d2748",
-   "size": 88244,
-   "src": "boards/sanctum/sounds/elec_tesla_coil.wav"
-  },
-  "board/sounds/scifi_teleporter.wav": {
-   "sha256": "14b3598da1514697b775b3b994dce63d56bfdaea379d259130402f421ff63a74",
-   "size": 66194,
-   "src": "boards/sanctum/sounds/scifi_teleporter.wav"
   },
   "fxos/__init__.py": {
    "sha256": "c029cefc24bc44401b45411bad9e740dd09c223259d5ab355c44949bd4256c8f",
@@ -98,8 +83,8 @@
    "src": "fxos/config.py"
   },
   "fxos/defaults.py": {
-   "sha256": "90ad8d5af31ffd7e19701fbff8d3bb150fd00c51c006f552245894d7abc20b31",
-   "size": 3437,
+   "sha256": "195592632a1e3c4686d2ddce90ba53aef8eaa78946597038ebb30b7466f28706",
+   "size": 3544,
    "src": "fxos/defaults.py"
   },
   "fxos/effects.py": {
@@ -108,8 +93,8 @@
    "src": "fxos/effects.py"
   },
   "fxos/ha.py": {
-   "sha256": "e118907fa1b39d9072fbb5078c1b737695ff513e572ec3f9f7389c30e02dddae",
-   "size": 12321,
+   "sha256": "63d27d74347b200563cdfe18bc66f550a75e84c9bf3c1a87a9b07f550790f733",
+   "size": 12737,
    "src": "fxos/ha.py"
   },
   "fxos/health.py": {
@@ -123,8 +108,8 @@
    "src": "fxos/intents.py"
   },
   "fxos/loop.py": {
-   "sha256": "319ff5b832181accc8dd6af190f71ba488496a20f3d7469dfcdb855fe152b3fc",
-   "size": 2860,
+   "sha256": "ff7b80b91b76dff5a94c734872c6429d690a0b8dbdea801af7c44b9a6e54f717",
+   "size": 2906,
    "src": "fxos/loop.py"
   },
   "fxos/mqtt.py": {
@@ -178,8 +163,8 @@
    "src": "fxos/scenes/static.py"
   },
   "fxos/sound.py": {
-   "sha256": "cc7786ab1e44171cbc9d3ee300267774ebce1f6eca7ad8af8246336ed57ba460",
-   "size": 3058,
+   "sha256": "93c0f9e9709db750652d326f35b5124051b55e6ad562b79dbbf06fdf2ec57c95",
+   "size": 3251,
    "src": "fxos/sound.py"
   },
   "fxos/stage.py": {
@@ -195,6 +180,6 @@
  },
  "format": 1,
  "name": "sanctum",
- "source": "claude/project-thread-su5brp@be796a0",
- "version": "d030ab9886cb"
+ "source": "claude/project-thread-su5brp@96bb26a",
+ "version": "57fe65c5f495"
 }
