@@ -36,6 +36,7 @@ from fxos.health import status
 from fxos.intents import capabilities, on_off_only, plan
 
 COLOUR_EFFECT = "Solid colour"           # the light's effect while a colour is showing
+VIBE_EFFECT = "Vibe"                     # a colour, with the board's VIBE lights always taking part
 MIN_KELVIN, MAX_KELVIN = 2000, 6500
 
 
@@ -62,6 +63,7 @@ class HomeAssistant:
         self.base = "fxos/" + self.uid[5:]
         # The last colour HA set, so its picker shows it and "Solid colour" can bring it back
         self.colour_mode = "hs"
+        self.vibe = False                    # is the colour showing as Vibe?
         self.hue, self.sat, self.kelvin = 280.0, 90.0, 2700
         self.on_off = on_off_only(settings["CHANNELS"], settings["RGB_LIGHT"])
         self.speaker = settings["SPEAKER"]
@@ -90,17 +92,26 @@ class HomeAssistant:
         if "brightness" in data:
             rt.set_brightness(int(data["brightness"]))
         colour = data.get("color") or {}
+        effect = data.get("effect")
         if "h" in colour:
             self.colour_mode, self.hue, self.sat = "hs", float(colour["h"]), float(colour["s"])
+            self.vibe = effect == VIBE_EFFECT and bool(self.settings["VIBE"])
             self.show_colour()
         elif "color_temp" in data:
             self.colour_mode, self.kelvin = "color_temp", int(data["color_temp"])
+            self.vibe = False
             self.show_colour()
-        elif "effect" in data:
-            if data["effect"] == COLOUR_EFFECT:
+        elif effect is not None:
+            if effect == COLOUR_EFFECT:
+                self.vibe = False
+                self.show_colour()
+            elif effect == VIBE_EFFECT and self.settings["VIBE"]:
+                self.vibe = True
+                if self.colour_mode != "hs":
+                    self.colour_mode = "hs"         # Vibe is about colour: back to the last hs
                 self.show_colour()
             else:
-                key = self.__key_for_name(data["effect"], "loop")
+                key = self.__key_for_name(effect, "loop")
                 if key is not None:
                     rt.request("mode", key)         # mode first, so dropping the colour starts it once
                     rt.clear("intent")
@@ -112,7 +123,8 @@ class HomeAssistant:
         """Play the last colour HA set, mapped onto this board's lights."""
         if self.colour_mode == "hs":
             params = plan(self.settings["CHANNELS"], hs=(self.hue, self.sat),
-                          rgb_light=self.settings["RGB_LIGHT"])
+                          rgb_light=self.settings["RGB_LIGHT"],
+                          palette=self.settings["VIBE"] if self.vibe else None)
         else:
             params = plan(self.settings["CHANNELS"], kelvin=self.kelvin,
                           rgb_light=self.settings["RGB_LIGHT"])
@@ -183,7 +195,8 @@ class HomeAssistant:
                 "brightness": True, "brightness_scale": 255,
                 "supported_color_modes": ["hs", "color_temp"], "color_temp_kelvin": True,
                 "min_kelvin": MIN_KELVIN, "max_kelvin": MAX_KELVIN,
-                "effect": True, "effect_list": loops + [COLOUR_EFFECT]})
+                "effect": True,
+                "effect_list": loops + [COLOUR_EFFECT] + ([VIBE_EFFECT] if self.settings["VIBE"] else [])})
         config("light", "display", light)
         if loops:
             config("select", "mode", {
@@ -243,7 +256,8 @@ class HomeAssistant:
         playing = rt.playing()
         mode = rt.mode_scene()
         light = {"state": "ON" if rt.on else "OFF",
-                 "effect": COLOUR_EFFECT if self.showing_colour() else (mode.name if mode else None)}
+                 "effect": ((VIBE_EFFECT if self.vibe else COLOUR_EFFECT) if self.showing_colour()
+                            else (mode.name if mode else None))}
         if self.on_off:
             light["color_mode"] = "onoff"
         else:

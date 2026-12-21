@@ -11,6 +11,9 @@ CHANNELS = {
     "hex_r": {"out": 5, "light": "fixed", "hue": 0, "min_sat": 50},     # Wanda's right hand -> Wong
     "house": {"out": 6, "light": "warm"},                 # house interior
 }
+# The bedroom's vibe mode: the RGB follows the vibe lamps, and one or both noodles always light
+VIBE = ["pink", "blue"]
+
 # The RGB output (wall lamps + Strange's spell) is always "rgb"
 
 DEFAULT_SCENE = "static"      # the resting look is board/scenes/_base.py's look()
