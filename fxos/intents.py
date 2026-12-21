@@ -25,6 +25,7 @@ Pure Python with no hardware imports, so it runs (and is tested) on a PC too.
 
 WHITE_BELOW = 15          # saturation % under which a colour counts as white
 HUE_TOLERANCE = 25        # degrees either side of a fixed light's hue that still light it
+PALETTE_SPREAD = 60       # palette mode: other palette lights within this many degrees join the nearest
 WARM_K = 2700             # at or below: warm whites only
 COOL_K = 5000             # at or above: cool whites only
 
@@ -112,11 +113,15 @@ def white_mix(kelvin):
     return 1.0 - cool, cool
 
 
-def plan(channels, hs=None, kelvin=None, level=1.0, rgb_light=True):
+def plan(channels, hs=None, kelvin=None, level=1.0, rgb_light=True, palette=None):
     """
     The look for one intent. Give hs=(hue, sat) or kelvin=..., and level 0-1.
     Returns {"rgb": (r, g, b) or None, "level": level, "channels": {name: level}};
     channels not listed stay dark.
+
+    palette: names of fixed lights that must always take part (HA's "Vibe" effect). The one
+    nearest the colour always comes on, and any other within PALETTE_SPREAD degrees joins it,
+    so a colour between two of them lights both.
     """
     out = {}
     if hs is not None and hs[1] < WHITE_BELOW:
@@ -145,5 +150,13 @@ def plan(channels, hs=None, kelvin=None, level=1.0, rgb_light=True):
                 weight = 1.0
         if weight > 0:
             out[name] = round(weight * level, 3)
+
+    if palette and hs is not None:
+        hues = [(hue_distance(hs[0], info(channels[n])["hue"]), n) for n in palette if n in channels]
+        if hues:
+            nearest = min(hues)[0]
+            for d, name in hues:
+                if d == nearest or d <= PALETTE_SPREAD:
+                    out[name] = round(level, 3)
 
     return {"rgb": rgb if rgb_light else None, "level": level, "channels": out}

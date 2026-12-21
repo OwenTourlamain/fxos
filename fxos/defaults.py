@@ -38,6 +38,11 @@ CHANNELS = {"out1": 1, "out2": 2, "out3": 3, "out4": 4, "out5": 5, "out6": 6}
 # Does the RGB output take part in colour commands from HA?
 RGB_LIGHT = True
 
+# Fixed-colour lights for HA's "Vibe" effect, e.g. ["pink", "blue"]: with it, the RGB takes
+# HA's colour and the palette light nearest that colour always comes on (both, if the colour
+# is between them). Empty: no Vibe effect
+VIBE = []
+
 # Boost channels whose parts look dimmer than the rest: {"name": gain}. A scene's level for
 # that channel is multiplied by the gain (capped at full), so dim moments become brighter
 # while full-brightness moments are unchanged

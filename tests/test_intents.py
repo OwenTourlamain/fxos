@@ -71,3 +71,13 @@ def test_on_off_only():
     assert not on_off_only(dict(led, lamp={"out": 2, "light": "warm"}), rgb_light=False)
     assert on_off_only(dict(led, fx=3), rgb_light=False)               # effect channels don't count
     assert capabilities(led, rgb_light=False) == {"cool": ["led"], "on_off": ["led"]}
+
+
+def test_vibe_palette_always_lights_a_noodle():
+    vibe = lambda h: sorted(n for n in plan(SANCTUM, hs=(h, 85), palette=["pink", "blue"])["channels"]
+                            if n in ("pink", "blue"))
+    assert vibe(247) == ["blue"]                 # a vibe lamp's blue
+    assert vibe(313) == ["pink"]                 # a vibe lamp's pink
+    assert vibe(271.7) == ["blue", "pink"]       # the purple in between: both
+    assert vibe(120) == ["blue"]                 # even green lights the nearest noodle
+    assert plan(SANCTUM, hs=(271.7, 85))["channels"] == {}   # without the palette: RGB only, as before

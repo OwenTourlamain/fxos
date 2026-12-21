@@ -13,6 +13,7 @@ blue" reaches it like any other bedroom light.
 | on with a colour (hs) or a colour temperature | plays it as a colour request (the runtime's intent layer) |
 | on with an effect | effects are the loop scenes: drops any colour, switches to that scene |
 | on with effect "Solid colour" | brings back the last colour |
+| on with effect "Vibe" (and usually a colour) | the colour, plus the board's `VIBE` lights always taking part (boards with `VIBE` set only) |
 | brightness only | one brightness for scenes and colours alike |
 | plain on | drops any colour, resumes the scene |
 | off | dark and silent, colour cleared |
@@ -54,6 +55,13 @@ REST_LOOK = {"led": 1.0}     # Static, the default mode: LED on
 ```
 
 The board publishes a summary on `fxos/<uid>/capabilities`, shown as the light's attributes.
+
+## Vibe
+
+`VIBE = ["pink", "blue"]` in `board/config.py` adds a "Vibe" effect. With it, the RGB takes
+HA's colour exactly, and the `VIBE` light nearest that colour always comes on. Any other
+`VIBE` light within 60° joins it, so a purple between pink and blue lights both. The bedroom's
+vibe mode uses it, so the Sanctum's noodles light whatever colour the vibe lamps happen to be.
 
 ## The mapping (`fxos/intents.py`)
 

@@ -135,3 +135,17 @@ def test_gauntlet_colours_light_their_stones():
     r = simulate('1 light {"state":"ON","color":{"h":0,"s":100}}', board="gauntlet")
     assert r["caps"]["fixed"][3] == {"name": "reality", "hue": 0}
     assert r["outputs"][3] > 0.5 and r["outputs"][0] < 0.01    # Reality on, Time off
+
+
+def test_vibe_effect_lights_a_noodle_and_the_rgb_follows():
+    r = simulate('1 light {"state":"ON","color":{"h":271.7,"s":85},"effect":"Vibe","brightness":128}')
+    assert r["light"]["effect"] == "Vibe" and r["state"]["layer"] == "intent"
+    assert "Vibe" in r["discovery"]["effect_list"]
+    r = simulate('1 light {"state":"ON","color":{"h":271.7,"s":85},"effect":"Vibe"}',
+                 '2 light {"state":"ON","color":{"h":271.7,"s":85}}')
+    assert r["light"]["effect"] == "Solid colour"     # a plain colour drops Vibe
+
+
+def test_no_vibe_effect_without_a_palette():
+    r = simulate(board="test")
+    assert "Vibe" not in (r["discovery"].get("effect_list") or [])
