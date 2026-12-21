@@ -1,5 +1,5 @@
 {
- "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/5e4f58f8346f9cf97676e4b3065e9bbe8e309687/",
+ "base": "https://raw.githubusercontent.com/OwenTourlamain/fxos/6c788f37becc8d1e3bcf85a867772f798a4d278b/",
  "board": 2,
  "files": {
   "board/__init__.py": {
@@ -155,6 +155,6 @@
  },
  "format": 1,
  "name": "gauntlet",
- "source": "main@5e4f58f",
+ "source": "main@6c788f3",
  "version": "adbae4ebade4"
 }
