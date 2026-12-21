@@ -64,5 +64,6 @@ The board publishes a summary on `fxos/<uid>/capabilities`, shown as the light's
 - **Near white** (saturation under 15%): both whites.
 
 On the Sanctum: blue -> blue noodle + RGB blue; pink or hot pink -> pink noodle; red ->
-Wanda's hands; green or cyan -> RGB only; 2000 K -> house; 6500 K -> street lamp.
+Wanda's hands; light blue or cyan -> Iron Man's blast; green -> RGB only; 2000 K -> house;
+6500 K -> RGB only (no cool white since Dec 2026).
 Cases are in `tests/test_intents.py`; the light's behaviour is in `tests/test_ha.py`.

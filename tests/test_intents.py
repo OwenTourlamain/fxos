@@ -27,8 +27,8 @@ def lit(**kw):
 def test_named_colours():
     # HA's own colour names, as Assist sends them (hs)
     assert lit(hs=(240, 100)) == ["blue"]                      # blue
-    assert lit(hs=(210, 100)) == ["blue"]                      # azure-ish blues still count
-    assert lit(hs=(180, 100)) == []                            # cyan: RGB only
+    assert lit(hs=(210, 100)) == ["blast", "blue"]             # azure: the blue noodle and Iron Man's pale blue blast
+    assert lit(hs=(180, 100)) == ["blast"]                     # cyan: the blast only
     assert lit(hs=(120, 100)) == []                            # green: RGB only
     assert lit(hs=(350, 25)) == ["pink"]                       # pink (pale): not Wanda's hands
     assert lit(hs=(330, 59)) == ["pink"]                       # hotpink
@@ -37,10 +37,10 @@ def test_named_colours():
 
 
 def test_whites():
-    assert lit(hs=(0, 0)) == ["house", "street"]               # white
+    assert lit(hs=(0, 0)) == ["house"]                         # white
     assert lit(kelvin=2000) == ["house"]
-    assert lit(kelvin=6500) == ["street"]
-    assert lit(kelvin=3850) == ["house", "street"]
+    assert lit(kelvin=6500) == []                              # no cool white since the street lamp went: RGB only
+    assert lit(kelvin=3850) == ["house"]
 
 
 def test_plan_is_colour_scene_params():
@@ -56,8 +56,8 @@ def test_old_channel_form_is_scene_only():
 
 def test_capabilities():
     caps = capabilities(SANCTUM)
-    assert caps["warm"] == ["house"] and caps["cool"] == ["street"] and caps["rgb"] == ["rgb"]
-    assert {"name": "blue", "hue": 225} in caps["fixed"]
+    assert caps["warm"] == ["house"] and "cool" not in caps and caps["rgb"] == ["rgb"]
+    assert {"name": "blue", "hue": 225} in caps["fixed"] and {"name": "blast", "hue": 200} in caps["fixed"]
 
 
 def test_on_off_only():

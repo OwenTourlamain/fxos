@@ -24,9 +24,8 @@ def run(stage):
     stage.sound.cue("elec_tesla_coil.wav", level=0.2, fade=1)
     stage.scene(pink=TugSideFX(tug, +1, floor=0.1, lead=True), blue=TugSideFX(tug, -1, floor=0.1),
                 house=BrownoutFX(spell, base=_base.HOUSE, duck=0.5, dip=0.5, sag=0.0),
-                street=BrownoutFX(spell, base=_base.STREET, dip=0.1, sag=0.4),
                 rgb=spell,
-                curve={"pink": ease(0.05, 0.2), "blue": ease(0.05, 0.2), "house": None, "street": None})
+                curve={"pink": ease(0.05, 0.2), "blue": ease(0.05, 0.2), "house": None})
 
     def struggle(t, s):
         tug.speed = 0.5 + 2.5 * t

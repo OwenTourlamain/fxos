@@ -12,24 +12,22 @@ from fxos.effects import RampFX, SequenceFX, delay
 from board.scenes import _base
 
 
-def lamp_stutter(stage):
-    """The street lamp's old bulb gives out for a moment."""
-    steps = [(0.0, 0.12), (_base.STREET, 0.2), (0.0, 0.08), (_base.STREET * 0.5, 0.1), (0.0, 0.4)]
-    stage.set(street=SequenceFX(steps, then=StaticFX(_base.STREET)), curve={"street": None})
-    yield from stage.wait(2)
-    _base.restore(stage, ("street",))
+def repulsor_hum(stage):
+    """Iron Man's repulsor hums faintly, as if he's lining up a shot at Wanda."""
+    stage.set(blast=RampFX(1.0, then=FlickerFX(dimness=0.4)), level={"blast": 0.15},
+              curve={"blast": ease(0.3, 1.0)})
+    yield from stage.wait(random.uniform(3, 6))
+    _base.restore(stage, ("blast",))
 
 
 def power_blip(stage):
-    """A wobble on the mains: house and street lamp dip together, two or three times."""
+    """A wobble on the mains: the house dips, two or three times."""
     steps = []
     for _ in range(random.randrange(2, 4)):
         steps += [(0.15, random.uniform(0.05, 0.12)), (1.0, random.uniform(0.1, 0.3))]
-    stage.set(house=SequenceFX(steps, then=StaticFX(1.0)), street=SequenceFX(steps, then=StaticFX(1.0)),
-              curve={"house": None, "street": None},
-              level={"house": _base.HOUSE, "street": _base.STREET})
+    stage.set(house=SequenceFX(steps, then=StaticFX(1.0)), curve={"house": None}, level={"house": _base.HOUSE})
     yield from stage.wait(2)
-    _base.restore(stage, ("house", "street"))
+    _base.restore(stage, ("house",))
 
 
 def stray_pink(stage):
@@ -76,7 +74,7 @@ def whispered_tug(stage):
     _base.restore(stage, ("pink", "blue"))
 
 
-ALL = (("lamp stutter", lamp_stutter), ("power blip", power_blip), ("stray pink", stray_pink),
+ALL = (("repulsor hum", repulsor_hum), ("power blip", power_blip), ("stray pink", stray_pink),
        ("blue shimmer", blue_shimmer), ("Wanda smoulders", wanda_smoulders), ("ember glow", ember_glow),
        ("whispered tug", whispered_tug))
 
