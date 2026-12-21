@@ -27,6 +27,9 @@ def lit(**kw):
 def test_named_colours():
     # HA's own colour names, as Assist sends them (hs)
     assert lit(hs=(240, 100)) == ["blue"]                      # blue
+    assert lit(hs=(250.6, 91)) == ["blue"]                     # the bedroom vibe lamps' blue-violet
+    assert lit(hs=(260, 81)) == ["blue"]
+    assert lit(hs=(280, 90)) == []                             # purple: RGB only
     assert lit(hs=(210, 100)) == ["blast", "blue"]             # azure: the blue noodle and Iron Man's pale blue blast
     assert lit(hs=(180, 100)) == ["blast"]                     # cyan: the blast only
     assert lit(hs=(120, 100)) == []                            # green: RGB only
@@ -57,7 +60,7 @@ def test_old_channel_form_is_scene_only():
 def test_capabilities():
     caps = capabilities(SANCTUM)
     assert caps["warm"] == ["house"] and "cool" not in caps and caps["rgb"] == ["rgb"]
-    assert {"name": "blue", "hue": 225} in caps["fixed"] and {"name": "blast", "hue": 200} in caps["fixed"]
+    assert {"name": "blue", "hue": 235} in caps["fixed"] and {"name": "blast", "hue": 200} in caps["fixed"]
 
 
 def test_on_off_only():

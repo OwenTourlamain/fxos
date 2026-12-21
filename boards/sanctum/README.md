@@ -8,7 +8,7 @@ The Doctor Strange diorama in the bedroom: a Pimoroni Tiny FX W. No speaker sinc
 |---|---|---|---|
 | blast | 1 | Iron Man's repulsor blast, pale blue, aimed up at Wanda (was the street lamp until Dec 2026) | pale blue (hue 200): light blue and cyan |
 | pink | 2 | pink noodle, Zombie -> Dark Strange | pink (hue 330) |
-| blue | 3 | blue noodle spiral + dish strip, Dark -> Zombie | blue (hue 225) |
+| blue | 3 | blue noodle spiral + dish strip, Dark -> Zombie | blue (hue 235 ± 30, so violet-blues count) |
 | hex_l | 4 | Wanda's left hand -> Mordo | red (hue 0) |
 | hex_r | 5 | Wanda's right hand -> Wong | red (hue 0) |
 | house | 6 | house interior | warm white |
