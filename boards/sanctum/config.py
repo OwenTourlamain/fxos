@@ -6,7 +6,7 @@ DEVICE_NAME = "Sanctum Diorama"
 CHANNELS = {
     "blast": {"out": 1, "light": "fixed", "hue": 200},    # Iron Man's repulsor blast, pale blue, aimed up at Wanda
     "pink": {"out": 2, "light": "fixed", "hue": 330},     # pink noodle, Zombie -> Dark Strange
-    "blue": {"out": 3, "light": "fixed", "hue": 225},     # blue noodle spiral + dish strip, Dark -> Zombie
+    "blue": {"out": 3, "light": "fixed", "hue": 235, "tolerance": 30},  # blue noodle spiral + dish strip, Dark -> Zombie; 205-265, so violet-blues count
     "hex_l": {"out": 4, "light": "fixed", "hue": 0, "min_sat": 50},     # Wanda's left hand -> Mordo
     "hex_r": {"out": 5, "light": "fixed", "hue": 0, "min_sat": 50},     # Wanda's right hand -> Wong
     "house": {"out": 6, "light": "warm"},                 # house interior
